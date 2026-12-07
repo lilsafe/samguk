@@ -453,20 +453,143 @@ const TRAIT={
 };
 const NEW_FAC={lb:{n:'여포',c:'#8b1a1a',aggr:0.6},reb:{n:'민란',c:'#6d6d6d',aggr:0,passive:1}};
 
-if(typeof module!=='undefined') module.exports={DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
+/* 장수별 고유 사건: 그 장수가 우리 휘하에 있을 때만 일어난다 */
+const HAS=id=>S=>S.gens.includes(id), ALIVE_OUT=id=>S=>!S.dead[id]&&!S.gens.includes(id)&&Object.keys(S.fac).some(f=>f!==S.me&&S.alive[f]&&S.fac[f].gens.includes(id));
+const POSTED=(S,id)=>!!S.post&&(S.post.def1===id||S.post.def2===id);
+const PEVENTS=[
+ {id:'p_guanyu_bone',gen:'guanyu',y:190,title:'뼈를 긁는 소리',text:'관우의 팔에 박힌 독화살이 뼈까지 파고들었다. 의원 화타가 말한다. "살을 가르고 뼈를 긁어야 합니다." 관우는 바둑판을 끌어당겼다.',
+  o:[{t:'뼈를 긁게 한다',h:'관우 두 해 요양 · 무력 +3 · 명성 +10',wound:['guanyu',2],bon:['guanyu','w',3],eff:{fame:10},res:'칼이 뼈를 긁는 소리가 막사 밖까지 들렸다. 관우는 바둑돌 하나 흘리지 않았다.'},
+     {t:'전장이 먼저다',h:'운에 맡긴다',p:0.5,ok:{t:'독은 저절로 빠졌다. 관우는 아무 일 없다는 듯 청룡도를 들었다.'},ng:{t:'팔이 굳었다. 예전 같은 칼끝이 나오지 않는다.',bon:['guanyu','w',-5]}}]},
+ {id:'p_guanyu_jing',gen:'guanyu',y:196,cond:S=>POSTED(S,'guanyu'),title:'형주를 맡기다',text:'성을 맡긴 지 오래, 관우의 이름만으로 적이 길을 돌아간다. 그런데 이웃의 사신이 혼담을 넣었다가 "범의 딸을 개의 자식에게 주랴" 하는 소리를 듣고 돌아갔다.',
+  o:[{t:'관우를 믿는다',h:'관우 충성 +20 · 통솔 +3 · 명성 +5',loy1:['guanyu',20],bon:['guanyu','t',3],eff:{fame:5},res:'관우는 북쪽만 바라본다. 등 뒤가 조금 서늘하다.'},
+     {t:'사신에게 사과의 예물을 보낸다',h:'금 −150 · 명성 −5',eff:{gold:-150,fame:-5},res:'예물은 받았다. 그러나 그 나라는 그날의 말을 잊지 않았다.'}]},
+ {id:'p_zhangfei_wine',gen:'zhangfei',y:186,title:'술과 채찍',text:'장비가 또 취했다. 병사 둘이 채찍에 등이 터졌다. 매 맞은 자들이 어둠 속에서 서로를 바라본다.',
+  o:[{t:'금주령을 내린다',h:'장비 충성 −15 · 통솔 +4',loy1:['zhangfei',-15],bon:['zhangfei','t',4],res:'장비가 술독을 깨며 투덜거렸다. 그날부터 군영이 조용해졌다.'},
+     {t:'웃어넘긴다',h:'운에 맡긴다',p:0.6,ok:{t:'다음 날 장비가 직접 병사들에게 술을 따랐다. 별일 없었다.',loy1:['zhangfei',10]},ng:{t:'매 맞은 병사들이 밤에 사라졌다. 그 동료들도 함께.',eff:{troops:-0.06}}}]},
+ {id:'p_zhaoyun_land',gen:'zhaoyun',y:190,title:'조운의 청',text:'논공행상 날, 조운이 받은 땅과 집을 내려놓았다. "백성이 막 전란을 지났습니다. 이 땅은 그들에게 돌려주소서."',
+  o:[{t:'청을 들어준다',h:'금 −150 · 명성 +15 · 조운 충성 +20',eff:{gold:-150,fame:15},loy1:['zhaoyun',20],res:'고을 사람들이 조운의 이름으로 사당을 세우겠다고 했다. 조운은 웃으며 말렸다.'},
+     {t:'상은 상이다',h:'조운 충성 −10',loy1:['zhaoyun',-10],res:'조운은 말없이 절하고 물러났다. 받은 땅은 끝내 찾아가지 않았다.'}]},
+ {id:'p_lubu_father',gen:'lubu',y:186,title:'세 번째 의부',text:'여포가 무릎을 꿇었다. "주공을 의부로 모시겠습니다." 그가 앞서 아버지라 부른 두 사람은 모두 그의 칼에 죽었다.',
+  o:[{t:'아들로 받아들인다',h:'여포 충성 +30 · 무력 +3',loy1:['lubu',30],bon:['lubu','w',3],res:'여포가 처음으로 환하게 웃었다. 막사 안의 장수들은 웃지 않았다.'},
+     {t:'신하로 충분하다',h:'여포 충성 −20 · 명성 +5',loy1:['lubu',-20],eff:{fame:5},res:'여포의 눈빛이 한순간 식었다. "알겠습니다." 그는 적토마의 갈기만 쓸었다.'}]},
+ {id:'p_zhangliao_guan',gen:'zhangliao',y:192,cond:ALIVE_OUT('guanyu'),title:'옛 친구의 진영',text:'장료가 청한다. "적진에 관운장이 있습니다. 하비에서 목숨을 빚진 사이입니다. 혼자 가서 말을 나눠 보겠습니다."',
+  o:[{t:'혼자 보낸다',h:'운에 맡긴다 · 관우가 넘어올 수도',p:0.3,ok:{t:'새벽, 장료의 말 뒤로 붉은 얼굴의 장수가 따라 들어왔다.',hire:'guanyu'},ng:{t:'둘은 밤새 술만 마셨다. 관우는 "형님을 저버릴 수 없다"며 장료를 돌려보냈다.',loy1:['zhangliao',10]}},
+     {t:'위험하다',h:'장료 충성 −5',loy1:['zhangliao',-5],res:'장료는 고개를 끄덕였지만, 그날 밤 오래 적진의 불빛을 보았다.'}]},
+ {id:'p_machao_revenge',gen:'machao',y:196,cond:S=>S.alive.cao&&S.me!=='cao',title:'아비의 원수',text:'마초가 흰 상복 위에 갑옷을 걸쳤다. "조조가 아버지와 아우들을 죽였습니다. 저를 선봉에 세워 주십시오."',
+  o:[{t:'원수를 갚게 한다',h:'마초 무력 +4 · 충성 +15 · 조조가 우리를 원수로 본다',bon:['machao','w',4],loy1:['machao',15],flag:'hated_cao',res:'금마초가 말을 달리자 서쪽 하늘에 흙먼지가 일었다.'},
+     {t:'아직 때가 아니다',h:'마초 충성 −20',loy1:['machao',-20],res:'마초는 상복을 벗지 않았다. 그날부터 그는 주군과 눈을 마주치지 않는다.'}]},
+ {id:'p_zhouyu_qu',gen:'zhouyu',y:192,title:'곡에 틀림이 있으면',text:'연회에서 악사가 한 음을 틀렸다. 술에 취한 주유가 고개를 돌렸다. 사람들은 말한다. "곡에 틀림이 있으면 주랑이 돌아본다."',
+  o:[{t:'주유에게 연회를 맡긴다',h:'금 −100 · 명성 +10 · 주유 충성 +15',eff:{gold:-100,fame:10},loy1:['zhouyu',15],res:'그날 밤 강동의 선비들이 모두 주유의 이름을 외웠다.'},
+     {t:'군무를 논하자 한다',h:'주유 통솔 +3',bon:['zhouyu','t',3],res:'주유는 웃으며 거문고를 덮고 지도를 펼쳤다.'}]},
+ {id:'p_simayi_wolf',gen:'simayi',y:201,title:'이리의 고개',text:'뒤에서 이름을 부르자 사마의가 돌아보았다. 몸은 앞을 향한 채, 고개만 뒤로. 누군가 속삭였다. "이리의 상(相)입니다."',
+  o:[{t:'그래도 중용한다',h:'사마의 지력 +3 · 충성 +10',bon:['simayi','z',3],loy1:['simayi',10],res:'사마의는 공손히 절했다. 그 미소의 끝을 아무도 보지 못했다.'},
+     {t:'곁에 두되 경계한다',h:'사마의 충성 −15 · 세 해 병을 핑계로 쉰다',loy1:['simayi',-15],wound:['simayi',3],res:'사마의는 다음 날부터 몸져누웠다. 문 앞에 지키는 자를 두었더니, 그는 정말로 3년을 누워 있었다.'}]},
+ {id:'p_luxun_sword',gen:'luxun',y:208,title:'서생 대도독',text:'백면서생 육손이 군을 맡자 늙은 장수들이 등을 돌렸다. "책상물림에게 목을 맡길 수 없소."',
+  o:[{t:'검을 내려 권위를 세운다',h:'육손 통솔 +5 · 충성 +15 · 다른 장수 충성 −3',bon:['luxun','t',5],loy1:['luxun',15],loyUp:-3,res:'육손이 검을 뽑아 들었다. "명을 어기는 자는 이 검이 묻겠소." 그날 이후 아무도 웃지 않았다.'},
+     {t:'노장들의 뜻을 따른다',h:'육손 충성 −15 · 다른 장수 충성 +3',loy1:['luxun',-15],loyUp:3,res:'육손은 조용히 물러났다. 그리고 다음 해의 전쟁을 기다렸다.'}]},
+ {id:'p_zhuge_biao',gen:'zhugeliang',y:212,title:'출사표',text:'제갈량이 표를 올렸다. "지금 천하는 셋으로 나뉘었고, 우리는 가장 약합니다. 앉아서 망하느니 나가서 싸우겠습니다." 글을 읽던 자들이 울었다.',
+  o:[{t:'출사를 허락한다',h:'병력 −10% · 명성 +25 · 모든 장수 충성 +6',eff:{troops:-0.1,fame:25},loyUp:6,res:'승상의 수레가 북쪽으로 떠났다. 사람들은 그 뒷모습을 오래 보았다.'},
+     {t:'아직은 지킬 때다',h:'제갈량 충성 −10 · 금 +200',loy1:['zhugeliang',-10],eff:{gold:200},res:'제갈량은 표를 거두고 밤새 등불 아래 앉아 있었다.'}]},
+ {id:'p_jiangwei_heart',gen:'jiangwei',y:214,title:'담이 달걀만 하다',text:'강유가 투항한 지 한 해. 그는 아직도 옛 주인 쪽 하늘을 본다. 그러나 군막에서 병법을 논할 때만은 눈이 빛난다.',
+  o:[{t:'병법을 전수한다',h:'강유 통솔 +4 · 충성 +10 (제갈량이 있으면 지력 +4 더)',bon:['jiangwei','t',4],loy1:['jiangwei',10],res:'강유는 그날 받은 병서를 품에 넣고 잠들었다.',also:S=>S.gens.includes('zhugeliang')?['jiangwei','z',4]:null},
+     {t:'시간을 준다',h:'강유 충성 +5',loy1:['jiangwei',5],res:'강유는 고개를 숙였다. 오래 걸리지는 않을 것이다.'}]},
+ {id:'p_cao_hero',gen:'caocao',y:194,cond:S=>S.me==='cao'&&ALIVE_OUT('liubei')(S),title:'술을 데우며 영웅을 논하다',text:'매실이 익은 날, 조조가 유비를 불러 술을 데웠다. "지금 천하의 영웅은 그대와 나, 둘뿐이오." 하늘에서 천둥이 쳤다. 유비가 젓가락을 떨어뜨렸다.',
+  o:[{t:'오늘 여기서 벤다',h:'운에 맡긴다 · 유비 제거',p:0.5,ok:{t:'술자리가 피로 젖었다. 천하는 영웅 하나를 잃었고, 우리는 명성을 잃었다.',kill1:'liubei',eff:{fame:-20}},ng:{t:'"천둥이 무서워서…." 유비는 웃었다. 그날 밤 그는 군사를 이끌고 사라졌다.',eff:{fame:-10}}},
+     {t:'웃으며 술을 권한다',h:'명성 +10',eff:{fame:10},res:'조조는 크게 웃었다. 훗날 그는 이날을 두고두고 후회했다.'}]},
+ {id:'p_xiahoudun_eye',gen:'xiahoudun',y:190,title:'눈알을 삼키다',text:'화살이 하후돈의 왼눈에 박혔다. 그는 화살을 뽑았다. 눈알이 함께 딸려 나왔다. "부모가 주신 것을 버릴 수 없다."',
+  o:[{t:'그는 눈알을 삼켰다',h:'하후돈 무력 +4 · 명성 +10 · 한 해 요양',bon:['xiahoudun','w',4],eff:{fame:10},wound:['xiahoudun',1],res:'하후돈은 피를 닦고 다시 창을 들었다. 적군이 먼저 물러섰다.'},
+     {t:'군의를 부른다',h:'하후돈 두 해 요양 · 충성 +10',wound:['xiahoudun',2],loy1:['xiahoudun',10],res:'애꾸눈 장군은 거울을 깨뜨렸다. 그리고 다시는 거울을 보지 않았다.'}]},
+ {id:'p_liubei_thigh',gen:'liubei',y:198,cond:S=>S.me==='liu'&&S.provCount<=3,title:'허벅지의 살',text:'측간에 다녀온 유비가 울고 있었다. "말을 타지 않은 지 오래, 허벅지에 살이 붙었소. 해는 가는데 공은 세우지 못했구나."',
+  o:[{t:'다시 말에 오른다',h:'피로 해소 · 명성 +10 · 장수 충성 +5',flag:'rest',eff:{fame:10},loyUp:5,res:'유비가 쌍고검을 차고 마구간으로 걸어갔다. 장수들이 일어섰다.'},
+     {t:'때를 기다린다',h:'금 +200',eff:{gold:200},res:'유비는 눈물을 닦고 장부를 펼쳤다. 때는 반드시 온다.'}]},
+ {id:'p_sunce_tsc',gen:'sunce',y:190,cond:ALIVE_OUT('taishici'),title:'신정의 일기토',text:'정찰을 나간 손책 앞에 한 장수가 홀로 나타났다. 태사자다. 둘은 말에서 떨어져서도 서로의 투구와 창을 움켜쥐고 놓지 않았다.',
+  o:[{t:'끝까지 겨룬다',h:'일기토 · 이기면 태사자를 얻는다',duel:'taishici',hero:'sunce',winHire:1,win:'손책이 태사자의 창을 꺾었다. "나와 함께 천하를 보지 않겠소?" 태사자가 웃었다.'},
+     {t:'창을 거둔다',h:'손책 충성 +5',loy1:['sunce',5],res:'둘은 서로의 투구를 돌려주고 각자의 진으로 돌아갔다. 언젠가 다시 만날 것이다.'}]},
+ {id:'p_sunquan_desk',gen:'sunquan',y:207,cond:S=>S.alive.cao&&S.me!=='cao',title:'책상을 베다',text:'조조의 백만 대군이 남하한다는 소식. 문관들은 항복을 말하고 무장들은 결전을 말한다. 손권이 칼자루를 쥐었다.',
+  o:[{t:'책상 모서리를 벤다',h:'장수 충성 +8 · 명성 +10 · 조조와 원수',loyUp:8,eff:{fame:10},flag:'hated_cao',res:'"다시 항복을 말하는 자는 이 책상과 같으리라." 조정이 숨을 죽였다.'},
+     {t:'항복론에 귀 기울인다',h:'금 +200 · 장수 충성 −5',eff:{gold:200},loyUp:-5,res:'문관들이 안도의 숨을 쉬었다. 무장들은 칼을 바닥에 내려놓지 않았다.'}]},
+ {id:'p_zhanghe_drill',gen:'zhanghe',y:190,title:'장합의 진법',text:'장합은 진을 칠 때마다 지형을 먼저 걷는다. 그가 청한다. "전군에 새 진법을 익히게 해 주십시오. 한 해면 됩니다."',
+  o:[{t:'전군 훈련을 허락한다',h:'금 −150 · 장합 통솔 +4',eff:{gold:-150},bon:['zhanghe','t',4],res:'한 해 뒤, 우리 군의 깃발은 바람이 불어도 흐트러지지 않았다.'},
+     {t:'그대의 창만 갈라',h:'장합 무력 +3',bon:['zhanghe','w',3],res:'장합은 고개를 끄덕이고 연병장으로 나갔다.'}]},
+ {id:'p_jiaxu_door',gen:'jiaxu',y:192,title:'닫힌 문',text:'가후가 문을 닫고 손님을 받지 않는다. 자식들의 혼처도 권문세가를 피해 골랐다. "살아남는 것이 제 재주입니다."',
+  o:[{t:'그대로 둔다',h:'가후 충성 +15',loy1:['jiaxu',15],res:'가후는 그날 밤 처음으로 편히 잠들었다.'},
+     {t:'불러내 중임을 맡긴다',h:'가후 지력 +3 · 충성 −10',bon:['jiaxu','z',3],loy1:['jiaxu',-10],res:'가후는 군막에 들어서며 한숨을 쉬었다. 그리고 단 한 마디로 회의를 끝냈다.'}]},
+ {id:'p_huangzhong_old',gen:'huangzhong',y:205,title:'늙은이라 하는가',text:'젊은 장수들이 수군거린다. "예순 넘은 노인에게 선봉을 맡기다니." 황충이 말없이 활 두 개를 꺾었다. 세 번째 활은 꺾이지 않았다.',
+  o:[{t:'선봉을 맡긴다',h:'황충 무력 +4 · 명성 +10',bon:['huangzhong','w',4],eff:{fame:10},res:'노장의 화살이 적장의 투구 끈을 끊었다. 수군거림이 멎었다.'},
+     {t:'후방에서 쉬게 한다',h:'황충 충성 −20',loy1:['huangzhong',-20],res:'"나를 늙은이로 보시는구려." 황충은 활을 벽에 걸었다.'}]},
+ {id:'p_taishici_promise',gen:'taishici',y:192,title:'예순 날의 약속',text:'태사자가 청한다. "흩어진 옛 군사들을 모아 오겠습니다. 예순 날 안에 돌아오지요." 장수들은 그가 도망칠 거라 했다.',
+  o:[{t:'믿고 보낸다',h:'운에 맡긴다 · 병력 +',p:0.75,ok:{t:'예순 날째 정오, 성문 앞에 먼지가 일었다. 태사자가 1만 명을 데리고 돌아왔다.',eff:{troops:12000},loy1:['taishici',20]},ng:{t:'예순 날이 지나도 태사자는 돌아오지 않았다.',lose:['taishici']}},
+     {t:'보내지 않는다',h:'태사자 충성 −10',loy1:['taishici',-10],res:'태사자는 웃으며 물러났다. "믿음이란 비싼 것이지요."'}]},
+ {id:'p_xunyu_box',gen:'xunyu',y:196,cond:S=>(S.rank||0)>=4,title:'빈 찬합',text:'왕의 자리에 오르자 순욱이 등을 돌렸다. "한실을 바로 세우자던 그 뜻은 어디 갔습니까." 그 밤, 그의 집에 찬합 하나가 도착했다. 비어 있었다.',
+  o:[{t:'찬합을 보낸 것은 우리다',h:'순욱이 죽는다 · 장수 충성 −4',kill1:'xunyu',loyUp:-4,res:'순욱은 빈 찬합을 열어 보고 독을 마셨다. 왕좌 아래가 조금 차가워졌다.'},
+     {t:'직접 찾아가 사과한다',h:'명성 +15 · 순욱 충성 +25',eff:{fame:15},loy1:['xunyu',25],res:'순욱은 오래 말이 없다가 고개를 숙였다. "끝까지 지켜보겠습니다."'}]},
+ {id:'p_dianwei_guard',gen:'dianwei',y:190,title:'침소의 자객',text:'한밤중, 군막에 그림자 셋이 스며들었다. 장막 밖에서 쇳덩이 같은 목소리가 울렸다. "누구냐."',
+  o:[{t:'전위가 막는다',h:'운에 맡긴다',p:0.85,ok:{t:'쌍철극이 두 번 울렸다. 그림자 셋이 바닥에 눕고, 전위는 다시 장막 앞에 섰다.',loy1:['dianwei',15],eff:{fame:5}},ng:{t:'자객은 쓰러졌다. 그러나 전위도 열두 군데를 베였다.',wound:['dianwei',2]}},
+     {t:'호위대를 늘린다',h:'금 −120',eff:{gold:-120},res:'호위가 두 배가 되었다. 전위는 그래도 밤새 장막 앞을 떠나지 않았다.'}]},
+ {id:'p_guojia_cough',gen:'guojia',y:204,title:'북쪽 바람',text:'곽가가 기침을 한다. 소매에 피가 묻었다. "북쪽 끝까지 가야 이 싸움이 끝납니다. 저를 데려가 주십시오."',
+  o:[{t:'원정에 데려간다',h:'운에 맡긴다 · 곽가 지력 +3 · 명성 +10',p:0.5,ok:{t:'곽가의 계책대로 적은 무너졌다. 그는 돌아오는 수레에서 웃었다.',bon:['guojia','z',3],eff:{fame:10}},ng:{t:'곽가는 돌아오지 못했다. 서른여덟. "봉효가 있었다면…." 그 말이 군중에 오래 남았다.',kill1:'guojia'}},
+     {t:'남아서 몸을 돌보라',h:'곽가 세 해 요양 · 충성 +10',wound:['guojia',3],loy1:['guojia',10],res:'곽가는 투덜대며 약사발을 받았다. 살아 있다는 것이 계책보다 귀했다.'}]},
+ {id:'p_xuhuang_camp',gen:'xuhuang',y:195,title:'주아부의 기풍',text:'적을 몰아낸 날에도 서황의 진영은 고요하다. 병사 하나 술에 취하지 않았다. 사람들은 그에게서 옛 명장 주아부를 본다.',
+  o:[{t:'전군의 군율을 맡긴다',h:'서황 통솔 +4',bon:['xuhuang','t',4],res:'그날부터 우리 진영도 고요해졌다. 적이 오히려 두려워했다.'},
+     {t:'공을 크게 상 준다',h:'금 −100 · 서황 충성 +20',eff:{gold:-100},loy1:['xuhuang',20],res:'서황은 상으로 받은 비단을 병사들에게 나눴다.'}]},
+ {id:'p_xuchu_machao',gen:'xuchu',y:196,cond:ALIVE_OUT('machao'),title:'웃통을 벗은 호치',text:'적진의 마초가 허저를 불러냈다. 백 합을 넘기자 허저는 갑옷을 벗어 던졌다. 맨몸의 호치가 다시 말에 올랐다.',
+  o:[{t:'끝까지 싸우게 한다',h:'일기토',duel:'machao',hero:'xuchu',win:'허저가 마초의 창대를 맨손으로 꺾었다. 서량 기병이 물러섰다.',winEff:{fame:15}},
+     {t:'징을 친다',h:'허저 충성 −5',loy1:['xuchu',-5],res:'허저는 씩씩거리며 돌아왔다. "한 합만 더 했으면!"'}]},
+ {id:'p_xushu_mother',gen:'xushu',y:196,cond:S=>S.alive.cao&&S.me!=='cao',title:'어머니의 편지',text:'서서에게 편지가 왔다. 어머니의 필체다. "조조의 성에 와 있다. 너를 보고 싶구나." 서서의 손이 떨린다.',
+  o:[{t:'보내 준다',h:'서서가 떠난다 · 명성 +20 · 장수 충성 +5 · 와룡의 이름을 듣는다',lose:['xushu'],toFac:'cao',eff:{fame:20},loyUp:5,flag:'sangu_no',res:'서서는 말 위에서 돌아보았다. "융중에 와룡이 있습니다. 그를 얻으십시오."'},
+     {t:'붙잡는다',h:'서서 충성 −40',loy1:['xushu',-40],res:'서서는 남았다. 그러나 그날 이후 그는 계책을 하나도 내지 않았다.'}]},
+ {id:'p_ganning_raid',gen:'ganning',y:200,title:'백 기의 밤',text:'감녕이 술잔을 비우고 일어섰다. "백 명이면 됩니다. 오늘 밤 적진을 한 바퀴 돌고 오겠습니다. 한 명도 잃지 않겠습니다."',
+  o:[{t:'허락한다',h:'운에 맡긴다',p:0.7,ok:{t:'방울 소리와 함께 백 기가 돌아왔다. 한 명도 줄지 않았다. 적진은 밤새 불탔다.',eff:{fame:15},bon:['ganning','w',3]},ng:{t:'백 기 중 마흔이 돌아왔다. 감녕은 어깨에 화살을 꽂은 채 웃었다.',wound:['ganning',2]}},
+     {t:'무모하다',h:'감녕 충성 −10',loy1:['ganning',-10],res:'감녕은 방울을 떼어 탁자에 던졌다.'}]},
+ {id:'p_lusu_granary',gen:'lusu',y:195,title:'곳간 하나',text:'노숙이 집안의 곳간 두 채 중 하나를 통째로 내놓았다. "굶는 군사는 싸우지 못합니다. 나머지 하나는 제 식구 몫으로 두겠습니다."',
+  o:[{t:'감사히 받는다',h:'금 +250 · 노숙 충성 +10',eff:{gold:250},loy1:['lusu',10],res:'노숙은 손을 저었다. "천하를 얻으면 갚으십시오."'},
+     {t:'백성에게 나눠 준다',h:'명성 +15 · 장수 충성 +3',eff:{fame:15},loyUp:3,res:'곳간 앞에 줄이 끝없이 이어졌다. 노숙은 그 줄을 보며 웃었다.'}]},
+ {id:'p_pangtong_face',gen:'pangtong',y:202,title:'봉추의 얼굴',text:'방통을 작은 현령에 앉혔더니 백 일 동안 일을 하지 않았다. 감찰관이 들이닥치자 그는 반나절 만에 백 일 치 송사를 끝냈다. "얼굴 말고 머리를 보시오."',
+  o:[{t:'큰일을 맡긴다',h:'방통 지력 +3 · 충성 +20',bon:['pangtong','z',3],loy1:['pangtong',20],res:'봉추가 날개를 폈다. 군막의 지도가 하룻밤 새 다시 그려졌다.'},
+     {t:'성급함을 꾸짖는다',h:'방통 충성 −15',loy1:['pangtong',-15],res:'방통은 술병을 들고 나갔다. 그가 탄 말은 유난히 하얬다.'}]},
+ {id:'p_lumeng_book',gen:'lumeng',y:200,title:'괄목상대',text:'"무인에게 책이 무슨 소용입니까." 여몽이 볼멘소리를 했다. 손권이 웃었다. "박사가 되라는 게 아니다. 지난 일을 알라는 것이다."',
+  o:[{t:'책을 읽게 한다',h:'여몽 한 해 공부 · 지력 +6',wound:['lumeng',1],bon:['lumeng','z',6],res:'한 해 뒤 노숙이 여몽과 이야기하다 놀랐다. "이제 오하의 아몽이 아니구려." "선비는 사흘이면 눈을 비비고 다시 봐야 하는 법이오."'},
+     {t:'창이나 갈게 둔다',h:'여몽 무력 +3',bon:['lumeng','w',3],res:'여몽은 신이 나서 연병장으로 달려갔다.'}]},
+ {id:'p_xiahouyuan_march',gen:'xiahouyuan',y:192,title:'사흘에 오백 리',text:'하후연이 장담한다. "사흘에 오백 리, 엿새에 천 리. 제 기병이면 적이 대비하기 전에 닿습니다."',
+  o:[{t:'기병을 맡긴다',h:'하후연 통솔 +3 · 금 −100',bon:['xiahouyuan','t',3],eff:{gold:-100},res:'하후연의 기병이 지나간 길에는 말발굽 자국만 남았다.'},
+     {t:'신중하라 이른다',h:'하후연 충성 +5',loy1:['xiahouyuan',5],res:'"장수는 겁을 낼 줄도 알아야 하오." 하후연은 그 말을 오래 곱씹지 않았다.'}]},
+ {id:'p_huanggai_kurou',gen:'huanggai',y:207,cond:S=>S.alive.cao&&S.me!=='cao',title:'고육계',text:'황개가 은밀히 찾아왔다. "저를 곤장으로 쳐 주십시오. 피가 흘러야 조조가 믿습니다. 거짓 항복하여 그의 배에 불을 놓겠습니다."',
+  o:[{t:'곤장을 친다',h:'황개 두 해 요양 · 운에 맡긴다 · 성공하면 조조군 약화',wound:['huanggai',2],p:0.65,ok:{t:'동남풍이 불던 밤, 황개의 배 스무 척이 조조의 함대에 붙었다. 장강이 붉게 탔다.',weakf:'cao',eff:{fame:20}},ng:{t:'조조는 웃으며 항복 서신을 불태웠다. 황개의 등만 터졌다.'}},
+     {t:'노장을 칠 수는 없다',h:'황개 충성 +15',loy1:['huanggai',15],res:'황개는 고개를 숙였다. "주공은 너무 다정하시오."'}]},
+ {id:'p_pangde_coffin',gen:'pangde',y:200,title:'관을 메고',text:'출전 전날, 방덕이 관 하나를 짜게 했다. "이번 싸움에서 내가 적장을 죽이지 못하면, 적장이 나를 죽일 것이다. 어느 쪽이든 이 관을 쓰리라."',
+  o:[{t:'그 각오를 받는다',h:'방덕 무력 +3 · 충성 +20',bon:['pangde','w',3],loy1:['pangde',20],res:'관을 앞세운 군대가 성문을 나섰다. 적은 그 관을 보고 먼저 질렸다.'},
+     {t:'관을 부수라 한다',h:'방덕 충성 −5 · 장수 충성 +2',loy1:['pangde',-5],loyUp:2,res:'"살아서 돌아오라." 방덕은 웃었지만 관을 몰래 수레에 실었다.'}]},
+ {id:'p_weiyan_bone',gen:'weiyan',y:205,cond:HAS('zhugeliang'),title:'반골',text:'제갈량이 위연의 뒤통수를 가리켰다. "저 자는 언젠가 반드시 배반합니다. 지금 베어야 합니다."',
+  o:[{t:'그래도 쓴다',h:'위연 충성 +15 · 제갈량 충성 −5',loy1:['weiyan',15],res:'위연이 이 일을 알고 무릎을 꿇었다. "목숨으로 갚겠습니다." 제갈량은 부채만 부쳤다.',also2:['zhugeliang',-5]},
+     {t:'멀리한다',h:'위연 충성 −25',loy1:['weiyan',-25],res:'위연은 그날 이후 웃지 않았다.'}]},
+ {id:'p_chengong_heart',gen:'chengong',y:190,title:'진궁의 물음',text:'진궁이 붓을 내려놓았다. "한 번 물어보겠습니다. 주공께서는 천하를 얻어 무엇을 하시렵니까?"',
+  o:[{t:'백성이 배불리 먹게 하겠다',h:'진궁 충성 +20 · 명성 +5',loy1:['chengong',20],eff:{fame:5},res:'진궁은 한참을 바라보다가 다시 붓을 들었다.'},
+     {t:'내가 천하를 갖겠다',h:'진궁 지력 +3 · 충성 −10',bon:['chengong','z',3],loy1:['chengong',-10],res:'"솔직하시군요." 진궁의 계책은 날카로워졌고, 눈빛은 차가워졌다.'}]},
+ {id:'p_gaoshun_camp',gen:'gaoshun',y:190,title:'함진영',text:'고순이 칠백 명을 골랐다. "이들에게 최고의 갑옷과 무기를 주십시오. 이들은 공격하면 반드시 깨뜨립니다."',
+  o:[{t:'함진영을 꾸린다',h:'금 −200 · 고순 통솔 +5',eff:{gold:-200},bon:['gaoshun','t',5],res:'칠백의 갑옷이 햇빛에 번쩍였다. 그들이 지나가면 땅이 울렸다.'},
+     {t:'지금은 여력이 없다',h:'고순 충성 −5',loy1:['gaoshun',-5],res:'고순은 말없이 칠백 명을 돌려보냈다. 술을 마시지 않는 그는 그날도 마시지 않았다.'}]},
+ {id:'p_zhoutai_scar',gen:'zhoutai',y:196,title:'열두 군데의 상처',text:'장수들이 주태를 깔본다. 출신이 낮다는 것이다. 연회 자리, 주군이 주태에게 옷을 벗게 했다. 상처가 열두 군데였다.',
+  o:[{t:'상처마다 술을 따른다',h:'주태 충성 +25 · 장수 충성 +4',loy1:['zhoutai',25],loyUp:4,res:'"이것은 어디서, 이것은 누구를 지키다…." 술잔이 열두 번 돌았다. 아무도 주태를 깔보지 않았다.'},
+     {t:'공으로 말하게 한다',h:'주태 무력 +3',bon:['zhoutai','w',3],res:'주태는 옷을 여미고 물러났다. 다음 싸움에서 그는 또 상처를 하나 늘렸다.'}]},
+ {id:'p_zhangjiao_heaven',gen:'zhangjiao',y:184,cond:S=>S.me!=='hj',title:'누런 하늘의 꿈',text:'투항한 장각이 밤마다 부적을 태운다. 병든 병사들이 그의 막사 앞에 줄을 선다. 고쳐진다는 소문이 돈다.',
+  o:[{t:'모르는 척한다',h:'병력 +6000 · 장각 충성 +15',eff:{troops:6000},loy1:['zhangjiao',15],res:'누런 두건을 다시 두르는 자들이 생겼다. 그들은 우리 깃발 아래에서 싸운다.'},
+     {t:'부적을 금한다',h:'명성 +5 · 장각 충성 −20',eff:{fame:5},loy1:['zhangjiao',-20],res:'장각은 불붙은 부적을 손으로 꺼뜨렸다. 연기가 그의 눈을 가렸다.'}]}
+];
+
+if(typeof module!=='undefined') module.exports={PEVENTS,DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
 
 </script>
 <script>
 /* ===================== 삼국지 · 한 판 천하 v2 — 규칙 엔진 ===================== */
 const SG=(()=>{
-const D=(typeof module!=='undefined')?require('./data.js'):{PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV,TRAIT,NEW_FAC,DIFF_N};
+const D=(typeof module!=='undefined')?require('./data.js'):{PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV,TRAIT,NEW_FAC,DIFF_N,PEVENTS};
 let R=Math.random;
 function seed(s){ let a=s>>>0; R=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const rr=(a,b)=>a+R()*(b-a), pick=a=>a[Math.floor(R()*a.length)], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const NB={}; Object.keys(D.PROV).forEach(p=>NB[p]=[]); D.ADJ.forEach(([a,b])=>{ NB[a].push(b); NB[b].push(a); });
 const TURNS=30, Y0=184;
 let GB={}; const G=id=>GB[id]||D.GEN[id];
-function bind(S){ GB={}; Object.entries(S.bon||{}).forEach(([id,b])=>{ const g=D.GEN[id]; if(g) GB[id]=Object.assign({},g,{w:g.w+(b.w||0),z:g.z+(b.z||0),t:g.t+(b.t||0)}); }); }
+function bind(S){ GB={}; const gun=S.post&&S.post.gun; const ids=new Set(Object.keys(S.bon||{})); if(gun) ids.add(gun); ids.forEach(id=>{ const g=D.GEN[id]; if(!g) return; const b=(S.bon||{})[id]||{}; GB[id]=Object.assign({},g,{w:g.w+(b.w||0),z:g.z+(b.z||0)+(id===gun?6:0),t:g.t+(b.t||0)}); }); }
 function jo(w,a,b){ const c=String(w).slice(-1).charCodeAt(0); if(c<0xAC00||c>0xD7A3) return w+a; return w+(((c-0xAC00)%28)?a:b); }
 function fill(t,m){ return String(t||'').replace(/\{([A-Z]+)\}(이\(가\)|을\(를\)|은\(는\))?/g,(all,k,p)=>{ const v=m[k]; if(v==null) return all; if(!p) return v; return p==='이(가)'?jo(v,'이','가'):p==='을(를)'?jo(v,'을','를'):jo(v,'은','는'); }); }
 const I=n=>jo(n,'이','가'), L=n=>jo(n,'을','를'), N=n=>jo(n,'은','는');
@@ -475,7 +598,7 @@ const META0=()=>({plays:0,unify:0,collected:{},endings:{},achv:{},hall:[],unlock
 let META=META0(); function setMeta(m){ META=Object.assign(META0(),m||{}); }
 /* ---------- 새 판 ---------- */
 function newGame(me){ const S={v:3,me,t:0,fame:10,flags:{},log:[],news:[],done:{},fac:{},prov:{},city:{},wild:[],wildFrom:{},everGen:{},wounded:{},dead:{},loy:{},
-  stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1,bon:{},shop:null,shopN:{}}; GB={};
+  stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1,bon:{},shop:null,shopN:{},rank:0,post:{},postAt:{}}; GB={};
  Object.keys(D.FAC).forEach(f=>{ const F=D.FAC[f]; S.fac[f]={n:F.n,c:F.c,troops:F.troops,gold:F.gold,gens:[],lord:F.lord,alive:true,aggr:F.aggr,passive:!!F.passive,pact:{}}; F.prov.forEach(p=>S.prov[p]=f); });
  Object.keys(D.PROV).forEach(p=>S.city[p]={gar:D.PROV[p].dev*3500,mood:70});
  Object.values(D.GEN).forEach(g=>{ if(g.f) S.fac[g.f].gens.push(g.id); else S.wild.push(g.id); });
@@ -484,7 +607,7 @@ function newGame(me){ const S={v:3,me,t:0,fame:10,flags:{},log:[],news:[],done:{
  if(me==='ma'){ S.fac.ma.pact.dong=2; S.fac.dong.pact.ma=2; }
  refresh(S); addLog(S,`${D.FAC[me].n}, 천하를 향해 첫발을 내딛다.`); return S; }
 function refresh(S){ S.alive={}; Object.keys(S.fac).forEach(f=>{ S.fac[f].alive=Object.values(S.prov).includes(f); S.alive[f]=S.fac[f].alive; });
- S.provCount=myProvs(S).length; S.gens=S.fac[S.me].gens; if(S.provCount) fixArmies(S); S.maxProv=Math.max(S.maxProv||1,S.provCount); S.near={}; myProvs(S).forEach(p=>{ S.near[p]=1; NB[p].forEach(q=>S.near[q]=1); });
+ S.provCount=myProvs(S).length; S.gens=S.fac[S.me].gens; if(S.provCount) fixArmies(S); if(S.post) fixPosts(S); S.maxProv=Math.max(S.maxProv||1,S.provCount); S.near={}; myProvs(S).forEach(p=>{ S.near[p]=1; NB[p].forEach(q=>S.near[q]=1); });
  const others=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]); S.big=others.sort((a,b)=>myProvs(S,b).length-myProvs(S,a).length||S.fac[b].troops-S.fac[a].troops)[0]||null;
  if(!S.evLock){ const en=others.flatMap(f=>S.fac[f].gens.filter(g=>g!==S.fac[f].lord)); S.enemyGen=en.length?pick(en):null; } }
 const year=t=>t<16?Y0+t:200+(t-16)*2;
@@ -501,14 +624,15 @@ function fixArmies(S){ const mine=myProvs(S); if(!mine.length) return; const bes
 function reach(S,from,steps){ const seen={[from]:0}, q=[from]; while(q.length){ const p=q.shift(); if(seen[p]>=steps) continue; NB[p].forEach(n=>{ if(S.prov[n]===S.me&&seen[n]===undefined){ seen[n]=seen[p]+1; q.push(n); } }); } delete seen[from]; return Object.keys(seen); }
 function marchable(S,k){ const at=armyAt(S,k||0); return at?reach(S,at,2):[]; }
 function march(S,k,p){ tele(S,'cmd','march'); if(!marchable(S,k).includes(p)) return {ok:false,msg:'그곳까지는 한 해에 갈 수 없다'}; if(k===1) S.army2.at=p; else S.base=p; S.fatigue=Math.max(0,S.fatigue-1); return {ok:true,txt:`${k===1?'별동대':'본대'}가 ${D.PROV[p].n}로 행군했다.`}; }
-function canSplit(S){ return S.provCount>=7&&!S.army2; }
+function canSplit(S){ return S.provCount>=((S.rank||0)>=2?5:7)&&!S.army2; }
 function formArmy2(S){ if(!canSplit(S)) return {ok:false,msg:'영토 7곳 이상에서만 별동대를 편성할 수 있다'}; const F=S.fac[S.me]; const tr=Math.round(F.troops*0.4); F.troops-=tr;
  const cand=myProvs(S).filter(p=>p!==S.base&&NB[p].some(q=>S.prov[q]!==S.me)).sort((a,b)=>reach(S,S.base,9).indexOf(b)-reach(S,S.base,9).indexOf(a)); const at=cand[0]||myProvs(S).find(p=>p!==S.base)||S.base;
  S.army2={at,tr}; const t2=team(S,S.me,1); return {ok:true,txt:`별동대 ${tr.toLocaleString()}을 ${D.PROV[at].n}에 세웠다. 지휘: ${t2.map(id=>G(id).n).join('·')||'없음'}`}; }
 function idleGens(S){ const t0=team(S,S.me,0), t1=S.army2?team(S,S.me,1):[]; return avail(S,S.me).filter(id=>!t0.includes(id)&&!t1.includes(id)); }
 function facColor(S,f){ return (S.fac[f]&&S.fac[f].c)||'#8a8578'; }
 /* ---------- 장수 ---------- */
-function avail(S,f){ return S.fac[f].gens.filter(id=>!(S.wounded[id]>S.t)); }
+function avail(S,f){ const away=f===S.me?postedAway(S):null; return S.fac[f].gens.filter(id=>!(S.wounded[id]>S.t)&&!(away&&away.includes(id))); }
+function postedAway(S){ const P=S.post||{}; return ['nae','def1','def2','dok'].map(k=>P[k]).filter(Boolean); }
 function team(S,f,k){ let a=avail(S,f).slice(); if(f===S.me&&k===1){ const t0=team(S,f,0); a=a.filter(x=>!t0.includes(x)); } if(f===S.me&&k===2){ const t0=team(S,f,0), t1=S.army2?team(S,f,1):[]; a=a.filter(x=>!t0.includes(x)&&!t1.includes(x)); }
  const out=[]; ['w','z','t'].forEach(k2=>{ a.sort((x,y)=>G(y)[k2]-G(x)[k2]); const g=a.find(x=>!out.includes(x)); if(g) out.push(g); }); return out.slice(0,k===2?2:3); }
 function teamStat(ids){ const s={w:25,z:25,t:25}; ids.forEach(id=>{ const g=G(id); s.w=Math.max(s.w,g.w); s.z=Math.max(s.z,g.z); s.t=Math.max(s.t,g.t); }); return s; }
@@ -525,17 +649,18 @@ function lordGone(S,f){ const F=S.fac[f]; if(F.gens.includes(F.lord)) return nul
 /* 도시 */
 function cityDef(S,p){ return 1+((D.TRAIT[p]||{}).def||0); }
 function fieldShare(S,f){ const n=Math.max(1,myProvs(S,f).length); return clamp(1.6/n,0.35,1); }
-function defShares(S,p){ const sh=q=>q===p?1:NB[q].includes(p)?0.4:0; const main=Math.max(0,S.fac[S.me].troops-S.away*0.75)*sh(S.base); const a2=S.army2?Math.max(0,S.army2.tr-(S.away2||0)*0.75)*sh(S.army2.at):0; const idle=idleGens(S).length; const gar=S.city[p].gar*(1+Math.min(0.3,idle*0.06)); return {main,a2,gar}; }
+function defShares(S,p){ const sh=q=>q===p?1:NB[q].includes(p)?0.4:0; const main=Math.max(0,S.fac[S.me].troops-S.away*0.75)*sh(S.base); const a2=S.army2?Math.max(0,S.army2.tr-(S.away2||0)*0.75)*sh(S.army2.at):0; const idle=idleGens(S).length; let gar=S.city[p].gar*(1+Math.min(0.3,idle*0.06)); const P=S.post||{}, A=S.postAt||{}; ['def1','def2'].forEach(k=>{ if(P[k]&&A[k]===p){ const g=G(P[k]); gar*=1+(g.w+g.t)/450; } }); return {main,a2,gar}; }
 function defTroops(S,p){ const f=S.prov[p]; if(f===S.me){ const d=defShares(S,p); return Math.round(d.main+d.a2+d.gar); }
  let field=S.fac[f].troops*fieldShare(S,f); let g=S.city[p].gar; if(f==='hj'&&S.flags.hjWeak>S.t) g*=0.7, field*=0.7; if(f==='tao'&&S.flags.taoWeak>S.t) g*=0.6, field*=0.6; if(S.flags['weak_'+f]>S.t) g*=0.6, field*=0.6; return Math.round(g+field); }
 function income(S,f){ let gold=0,tr=0,fame=0; myProvs(S,f).forEach(p=>{ const d=D.PROV[p].dev, T=D.TRAIT[p]||{}, m=S.city[p].mood; const k=0.5+m/200; gold+=d*40*k+(T.gold||0); tr+=(f===S.me?d*1300:d*1400)*k+(T.troops||0); fame+=T.fame||0; });
+ if(f===S.me){ gold*=((S.rank||0)>=1?1.15:1); const n=S.post&&S.post.nae; if(n) gold*=1+Math.max(0,G(n).z-50)/250; }
  if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.15:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
 /* ---------- 명령 ---------- */
 function draftCost(S){ return 80+devOf(S)*15; }
 function hireCost(){ return 150; }
 function tele(S,k,v){ if(!S.tele) S.tele={cmd:{},ev:[],bt:[],dip:[]}; if(k==='cmd') S.tele.cmd[v]=(S.tele.cmd[v]||0)+1; else if(S.tele[k]&&S.tele[k].length<80) S.tele[k].push(v); }
 function cmd(S,k){ tele(S,'cmd',k); const F=S.fac[S.me]; const d=devOf(S); const st=teamStat(team(S,S.me));
- if(k==='draft'){ const cost=draftCost(S); if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const bonus=myProvs(S).some(p=>(D.TRAIT[p]||{}).draft)?1.2:1; const n=Math.round((d*2000+3000)*(1+st.t/300)*bonus); const border=myProvs(S).filter(p=>NB[p].some(q=>S.prov[q]!==S.me)); const gN=Math.round(n*0.35); F.troops+=n-(border.length?gN:0); if(border.length){ const td=border.reduce((a,p)=>a+D.PROV[p].dev,0); border.forEach(p=>S.city[p].gar+=Math.round(gN*D.PROV[p].dev/td)); } myProvs(S).forEach(p=>S.city[p].mood=Math.max(0,S.city[p].mood-4)); return {ok:true,txt:`방을 붙이자 장정들이 모여들었다. 병력 +${n.toLocaleString()} (그중 일부는 접경 수비대로) · 민심 −4`,d:{troops:n,gold:-cost}}; }
+ if(k==='draft'){ const cost=draftCost(S); if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const bonus=myProvs(S).some(p=>(D.TRAIT[p]||{}).draft)?1.2:1; const dk=S.post&&S.post.dok; const n=Math.round((d*2000+3000)*(1+st.t/300)*bonus*(dk?1+Math.max(0,G(dk).t-50)/250:1)); const border=myProvs(S).filter(p=>NB[p].some(q=>S.prov[q]!==S.me)); const gN=Math.round(n*0.35); F.troops+=n-(border.length?gN:0); if(border.length){ const td=border.reduce((a,p)=>a+D.PROV[p].dev,0); border.forEach(p=>S.city[p].gar+=Math.round(gN*D.PROV[p].dev/td)); } myProvs(S).forEach(p=>S.city[p].mood=Math.max(0,S.city[p].mood-4)); return {ok:true,txt:`방을 붙이자 장정들이 모여들었다. 병력 +${n.toLocaleString()} (그중 일부는 접경 수비대로) · 민심 −4`,d:{troops:n,gold:-cost}}; }
  if(k==='farm'){ const g=Math.round(d*50*(1+st.z/250)+60); F.gold+=g; S.fame+=3; myProvs(S).forEach(p=>{ S.city[p].mood=Math.min(100,S.city[p].mood+15); S.city[p].gar=Math.min(D.PROV[p].dev*7000,S.city[p].gar+D.PROV[p].dev*800); }); return {ok:true,txt:`둑을 쌓고 시장을 열었다. 금 +${g} · 모든 고을 민심 +15 · 수비대 보강`,d:{gold:g,fame:3}}; }
  if(k==='hire'){ if(F.gold<hireCost()) return {ok:false,msg:'금이 모자라다 (150 필요)'}; const g=draw(S); if(!g) return {ok:false,msg:'지금은 찾아올 인재가 없다'}; F.gold-=hireCost(); S.loy[g]=62; join(S,g); return {ok:true,hire:g,txt:hireLine(g),d:{gold:-hireCost()}}; }
  if(k==='split') return formArmy2(S);
@@ -557,7 +682,7 @@ const SHOP={
  horse:{ic:'🐎',n:'명마',d:'장수 한 명 통솔 +5 (영구)',base:380,pick:'gen',st:'t',rare:1}};
 function shopCost(S,k){ const n=(S.shopN||{})[k]||0; let c=SHOP[k].base*(1+0.35*n); if(k==='merc') c+=devOf(S)*12; return Math.round(c/10)*10; }
 function mercN(S){ return Math.round(devOf(S)*900+2500); }
-function shopRoll(S){ const com=['wall','spy','feast','merc'].sort(()=>R()-0.5); const items=com.slice(0,3); if(R()<0.35){ const r=pick(['sword','book','horse']); items[2]=r; } S.shop={t:S.t,items,bought:null}; return S.shop; }
+function shopRoll(S){ const com=['wall','spy','feast','merc'].sort(()=>R()-0.5); const nI=(S.rank||0)>=1?4:3; const items=com.slice(0,nI); if(R()<0.35){ const r=pick(['sword','book','horse']); items[nI-1]=r; } S.shop={t:S.t,items,bought:null}; return S.shop; }
 function shopView(S){ S.shopN=S.shopN||{}; S.bon=S.bon||{}; if(!S.shop||S.shop.t!==S.t) shopRoll(S); const F=S.fac[S.me]; return {bought:S.shop.bought,items:S.shop.items.map(k=>{ const c=shopCost(S,k); const it=SHOP[k]; return {k,ic:it.ic,n:it.n,d:k==='merc'?`병력 +${mercN(S).toLocaleString()} 즉시`:it.d,cost:c,pick:it.pick||null,ok:!S.shop.bought&&F.gold>=c}; })}; }
 function shopBuy(S,k,arg){ const v=shopView(S); if(S.shop.bought) return {ok:false,msg:'이번 해에는 이미 샀다'}; const it=v.items.find(x=>x.k===k); if(!it) return {ok:false,msg:'진열에 없다'}; const F=S.fac[S.me]; if(F.gold<it.cost) return {ok:false,msg:`금이 모자라다 (${it.cost} 필요)`};
  let txt='';
@@ -567,8 +692,23 @@ function shopBuy(S,k,arg){ const v=shopView(S); if(S.shop.bought) return {ok:fal
  else if(k==='merc'){ const n=mercN(S); F.troops+=n; txt=`용병을 샀다. 병력 +${n.toLocaleString()}`; }
  else if(SHOP[k].pick==='gen'){ const id=arg; if(!S.gens.includes(id)) return {ok:false,msg:'우리 장수를 골라라'}; const st=SHOP[k].st; S.bon[id]=S.bon[id]||{}; if((S.bon[id][st]||0)>=10) return {ok:false,msg:'이미 충분히 받았다'}; S.bon[id][st]=(S.bon[id][st]||0)+5; bind(S); txt=`${G(id).n}에게 ${L(SHOP[k].n)} 내렸다. ${({w:'무력',z:'지력',t:'통솔'})[st]} +5`; }
  F.gold-=it.cost; S.shopN[k]=(S.shopN[k]||0)+1; S.shop.bought=k; tele(S,'cmd','shop_'+k); return {ok:true,txt,spy:k==='spy'}; }
+/* ---------- 벼슬 · 보직 ---------- */
+const RANKS=[{n:'태수'},{n:'주목',fame:40,prov:3,perk:'매년 금 +15% · 장터 진열 4개 · 보직 [내정관]'},{n:'장군',fame:75,prov:5,perk:'별동대를 영토 5곳부터 · 보직 [수비장]'},{n:'승상',fame:110,prov:7,perk:'외교 성공률 + · 보직 [수비장 둘째]'},{n:'왕',fame:150,prov:9,perk:'모든 성 수비대가 1.5배 빨리 자란다 · 보직 [도독]'},{n:'황제',perk:'점수 +1500 · 장수 충성 +15 · 천하가 모두 적'}];
+const POSTS=[{k:'gun',n:'군사',r:0,d:'지력 +6. 본대와 함께 계책을 낸다'},{k:'nae',n:'내정관',r:1,d:'지력만큼 매년 금 +'},{k:'def1',n:'수비장',r:2,d:'무력·통솔만큼 맡은 성 수비 +',city:1},{k:'def2',n:'수비장',r:3,d:'무력·통솔만큼 맡은 성 수비 +',city:1},{k:'dok',n:'도독',r:4,d:'통솔만큼 징병 병력 +'}];
+function rankName(S){ return RANKS[S.rank||0].n; }
+function nextRank(S){ const r=(S.rank||0)+1; return r<=4?Object.assign({i:r},RANKS[r]):null; }
+function rankTick(S){ const out=[]; let nx; while((nx=nextRank(S))&&S.fame>=nx.fame&&S.provCount>=nx.prov){ S.rank=nx.i; S.promo=S.t; tele(S,'cmd','rank_'+nx.i); loyAll(S,3); out.push({txt:`조정이 ${L(D.FAC[S.me]?S.fac[S.me].n:'')} ${nx.n}에 봉했다. ${nx.perk}`,big:true,mine:1,rank:nx.i}); addLog(S,`${nx.n}에 오르다.`); } return out; }
+function postOpen(S,k){ const P=POSTS.find(x=>x.k===k); return P&&(S.rank||0)>=P.r; }
+function setPost(S,k,id,p){ if(!postOpen(S,k)) return {ok:false,msg:'아직 열리지 않은 보직이다'}; S.post=S.post||{}; S.postAt=S.postAt||{};
+ if(id&&!S.gens.includes(id)) return {ok:false,msg:'우리 장수가 아니다'}; if(id&&id===S.fac[S.me].lord&&k!=='gun') return {ok:false,msg:'군주는 군사만 맡을 수 있다'};
+ if(id) Object.keys(S.post).forEach(x=>{ if(S.post[x]===id&&x!==k){ S.post[x]=null; } });
+ if(POSTS.find(x=>x.k===k).city){ if(id&&S.prov[p]!==S.me) return {ok:false,msg:'우리 성을 골라라'}; S.postAt[k]=id?p:null; }
+ S.post[k]=id||null; bind(S); tele(S,'cmd','post_'+k); return {ok:true}; }
+function fixPosts(S){ const P=S.post||{}, A=S.postAt||{}; let ch=false; Object.keys(P).forEach(k=>{ const id=P[k]; if(id&&(!S.gens.includes(id)||!postOpen(S,k))){ P[k]=null; ch=true; } if(A[k]&&S.prov[A[k]]!==S.me){ P[k]=null; A[k]=null; ch=true; } }); if(ch) bind(S); }
+function postedIds(S){ return Object.values(S.post||{}).filter(Boolean); }
+function chengdi(S){ S.flags.empme=1; S.rank=5; S.fame+=30; loyAll(S,15); Object.keys(S.fac).forEach(f=>{ if(f===S.me) return; S.fac[f].pact={}; }); S.fac[S.me].pact={}; addLog(S,'황제를 칭했다.'); }
 /* ---------- 외교 ---------- */
-function diploP(S,f,k){ const z=bestZ(S); const ratio=power(S,f)/Math.max(1,power(S,S.me)); if(k==='yield'){ const n=myProvs(S,f).length; if(n>2||(S.fac[f].yieldT||0)>S.t) return 0; return clamp((1/Math.max(0.01,ratio)-2.8)/6-(n-1)*0.1+(z-70)/250+S.fame/700,0,0.65); } let p=0.22+(z-60)/110+S.fame/500-Math.max(0,ratio-1)*0.18; if(k==='split') p+=0.05; if(S.flags.emperor>S.t) p+=0.1; return clamp(p,0.05,0.9); }
+function diploP(S,f,k){ const z=bestZ(S); const ratio=power(S,f)/Math.max(1,power(S,S.me)); if(k==='yield'){ const n=myProvs(S,f).length; if(n>2||(S.fac[f].yieldT||0)>S.t) return 0; return clamp((1/Math.max(0.01,ratio)-2.8)/6-(n-1)*0.1+(z-70)/250+S.fame/700,0,0.65); } let p=0.22+(z-60)/110+S.fame/500-Math.max(0,ratio-1)*0.18; if(k==='split') p+=0.05; if((S.rank||0)>=3) p+=0.08; if(S.flags.emperor>S.t) p+=0.1; return clamp(p,0.05,0.9); }
 function diplo(S,f,k){ tele(S,'dip',[S.t,f,k]); const F=S.fac[S.me]; const cost=k==='pact'?150:k==='yield'?200:120; if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const p=diploP(S,f,k); const ok=R()<p; const E=S.fac[f];
  if(k==='pact'){ if(ok){ E.pact[S.me]=S.t+4; F.pact[f]=S.t+4; addLog(S,`${E.n}과(와) 4년 불가침을 맺었다.`); return {ok:true,win:true,txt:`${E.n}의 사신이 맹약서에 피를 찍었다. 4년간 서로 칼을 겨누지 않는다.`}; } return {ok:true,win:false,txt:`${E.n}의 사신이 웃으며 선물만 받고 돌아갔다.`}; }
  if(k==='yield'){ if(ok){ const n=E.n; myProvs(S,f).forEach(p=>{ S.prov[p]=S.me; S.city[p].mood=50; }); E.gens.slice().forEach(id=>{ if(R()<0.6){ S.loy[id]=50; join(S,id); } else toWild(S,id,f); }); F.troops+=Math.round(E.troops*0.5); E.troops=0; refresh(S); addLog(S,`${I(n)} 항복했다.`); return {ok:true,win:true,txt:`${N(n)} 인수를 바치고 무릎을 꿇었다. 성과 군사가 우리 것이 되었다.`}; } E.yieldT=S.t+3; return {ok:true,win:false,txt:`${E.n}의 사신이 웃었다. "아직 칼은 부러지지 않았소."`}; }
@@ -711,7 +851,7 @@ function captive(S,id,act){ const c=S.captives.find(x=>x.id===id); if(!c) return
 function planThreat(S,exclude){ const mine=S.me; const cands=[];
  Object.keys(S.fac).forEach(f=>{ const F=S.fac[f]; if(f===mine||!S.alive[f]||F.passive) return; if(F.pact[mine]>S.t) return; if(F.feud&&S.alive[F.feud]&&R()<0.6) return; if(exclude&&exclude.att===f) return;
   myProvs(S).forEach(p=>{ if(!NB[p].some(q=>S.prov[q]===f)) return; if(exclude&&exclude.pid===p) return; const v=power(S,f)*0.65/(Math.max(1,defTroops(S,p))*cityDef(S,p)*1.2);
-   const want=v*F.aggr*(S.provCount>=7?1.4:S.provCount>=4?1.15:1)*(S.flags.emperor>S.t?0.7:1)*(S.t<3?0:1)*(S.flags.hated===f?1.5:1)*(S.flags.coal_boost>S.t?1.4:1)*(S.flags.hated_cao&&f==='cao'?1.5:1);
+   const want=v*F.aggr*(S.provCount>=7?1.4:S.provCount>=4?1.15:1)*(S.flags.emperor>S.t?0.7:1)*(S.t<3?0:1)*(S.flags.hated===f?1.5:1)*(S.flags.coal_boost>S.t?1.4:1)*(S.flags.hated_cao&&f==='cao'?1.5:1)*(1+0.12*Math.max(0,(S.rank||0)-1))*(S.flags.empme?1.25:1);
    if(v>1.05) cands.push({att:f,pid:p,want,v}); }); });
  cands.sort((a,b)=>b.want-a.want); const b=cands[0]; if(b&&R()<clamp(b.want*0.42,0.08,0.5)) return {att:b.att,pid:b.pid}; return null; }
 function advice(S){ const z=bestZ(S); const adv=avail(S,S.me).slice().sort((a,b)=>G(b).z-G(a).z)[0]; const P=S.plan; if(!adv) return null; const nm=G(adv).n;
@@ -751,13 +891,13 @@ function world(S){ const news=[]; const mine=S.me; let threat=null;
  // 내 고을
  const mi=income(S,mine); const MF=S.fac[mine]; MF.troops+=mi.troops; mi.upkeep=Math.round(Math.max(0,MF.troops-(devOf(S,mine)*12000+15000))/1000*5); MF.gold+=mi.gold-mi.upkeep; S.fame+=mi.fame;
  if(MF.gold<0){ const lost=Math.round(MF.troops*0.12); MF.troops-=lost; MF.gold=0; mi.desert=lost; news.push({txt:`군량이 바닥났다. 병사 ${lost.toLocaleString()}이 밤사이 달아났다.`,big:true}); }
- myProvs(S).forEach(p=>{ const c=S.city[p]; c.gar=Math.min(D.PROV[p].dev*7000,c.gar+D.PROV[p].dev*750); c.mood=Math.min(100,c.mood+5); });
+ myProvs(S).forEach(p=>{ const c=S.city[p]; c.gar=Math.min(D.PROV[p].dev*7000,c.gar+D.PROV[p].dev*((S.rank||0)>=4?1125:750)); c.mood=Math.min(100,c.mood+5); });
  // 민란
  const low=myProvs(S).filter(p=>S.city[p].mood<25); if(low.length&&S.provCount>1&&R()<0.25){ const p=pick(low); S.prov[p]='reb'; S.fac.reb=S.fac.reb||{n:'민란',c:'#6d6d6d',troops:0,gold:0,gens:[],lord:null,alive:true,aggr:0,passive:true,pact:{}}; S.city[p].gar=D.PROV[p].dev*4000; S.city[p].mood=50; S.stat.lostProv++; news.push({txt:`${D.PROV[p].n}에서 민란이 일어났다! 성문에 누런 천 대신 흰 천이 걸렸다.`,pid:p,big:true}); addLog(S,`${D.PROV[p].n} 민란.`); refresh(S); if(threat&&threat.pid===p) threat=null; }
  if(R()<0.3) news.push({txt:pick(D.NEWS_FLAVOR),fl:1});
- S.news=news; S.pending=threat; refresh(S); return {news,threat,inc:mi}; }
+ refresh(S); rankTick(S).forEach(n=>news.unshift(n)); S.news=news; S.pending=threat; return {news,threat,inc:mi}; }
 function loyaltyTick(S){ const out=[]; const lord=S.fac[S.me].lord; const fameB=S.fame>=80?2:S.fame>=40?1:0;
- S.gens.forEach(id=>{ if(id!==lord) S.loy[id]=clamp((S.loy[id]==null?65:S.loy[id])+2+fameB,0,100); });
+ const pz=postedIds(S); S.gens.forEach(id=>{ if(id!==lord) S.loy[id]=clamp((S.loy[id]==null?65:S.loy[id])+2+fameB+(pz.includes(id)?1:0),0,100); });
  Object.keys(S.fac).forEach(f=>{ const F=S.fac[f]; if(f===S.me||!S.alive[f]||F.passive||F.pact[S.me]>S.t) return; if(teamStat(team(S,f)).z<85||R()>0.12) return; const tg=S.gens.filter(id=>id!==lord).sort((a,b)=>(S.loy[a]||60)-(S.loy[b]||60))[0]; if(!tg) return; S.loy[tg]=Math.max(0,(S.loy[tg]||60)-15); out.push({txt:`${F.n}의 밀서가 ${G(tg).n}에게 닿았다는 소문이 돈다. (충성 ${S.loy[tg]})`,f,warn:1}); });
  S.gens.slice().forEach(id=>{ if(id===lord) return; const l=S.loy[id]==null?65:S.loy[id]; if(l>=35) return; if(R()>(35-l)/100) return; const g=G(id);
   if(g.s>=3&&g.w>=75&&l<28&&S.provCount>=3){ const p=myProvs(S).filter(q=>q!==S.base&&(!S.army2||q!==S.army2.at)).sort((a,b)=>S.city[a].mood-S.city[b].mood)[0]; if(p){ const fid='r_'+id; S.fac[fid]={n:g.n,c:'#5b3a29',troops:S.city[p].gar+9000,gold:200,gens:[],lord:id,alive:true,aggr:0.55,passive:false,pact:{}}; toFac(S,id,fid); S.prov[p]=fid; S.city[p].mood=50; S.stat.defect++; S.stat.lostProv++; refresh(S); out.push({txt:`반란! ${I(g.n)} ${L(D.PROV[p].n)} 들고 스스로 깃발을 세웠다.`,pid:p,f:fid,big:true,mine:1}); addLog(S,`${g.n}의 반란. ${D.PROV[p].n} 이탈.`); return; } }
@@ -767,15 +907,19 @@ function loyaltyTick(S){ const out=[]; const lord=S.fac[S.me].lord; const fameB=
 function pickWildFor(S,f){ const y=year(S.t); const pool=S.wild.filter(id=>G(id).y<=y&&!S.dead[id]&&id!=='zhugeliang'); if(!pool.length) return null; const back=pool.find(id=>S.wildFrom[id]===f); if(back) return back; return R()<0.5?pick(pool):null; }
 /* ---------- 사건 ---------- */
 function eventFor(S){ const y=year(S.t); for(const e of D.EVENTS){ if(S.done[e.id]) continue; if(y<e.y||y>e.y+2) continue; if(e.cond&&!e.cond(S)) continue; return e; }
+ if((S.rank||0)===4&&!S.flags.empAsk&&(S.fame>=190||S.provCount>=12)){ S.flags.empAsk=1; return CHENGDI; }
+ if(R()<0.32&&D.PEVENTS){ const pe=D.PEVENTS.filter(e=>!S.done['p'+e.id]&&y>=e.y&&S.gens.includes(e.gen)&&!(S.wounded[e.gen]>S.t)&&(!e.cond||e.cond(S))); if(pe.length) return pick(pe); }
  if(R()<0.3){ const pool=D.REVENTS.filter(e=>(!e.cond||e.cond(S))&&!S.done['r'+e.id+Math.floor(S.t/5)]); if(!pool.length) return null; let tot=pool.reduce((a,e)=>a+e.w,0), x=R()*tot; for(const e of pool){ x-=e.w; if(x<=0) return e; } } return null; }
+const CHENGDI={id:'chengdi',title:'옥새 앞에서',text:'신하들이 옥새를 받쳐 들고 엎드렸다. "천명이 이미 주공께 있습니다. 황제의 자리에 오르소서." 창밖으로 다른 제후들의 깃발이 보인다. 그들은 이 소식을 결코 용서하지 않을 것이다.',
+ o:[{t:'황제를 칭한다',h:'점수 +1500 · 장수 충성 +15 · 모든 맹약이 깨지고 천하가 적이 된다',chengdi:1,res:'용포를 걸쳤다. 같은 날, 사방의 제후가 칼을 갈기 시작했다.'},{t:'아직은 왕으로 족하다',h:'명성 +20 · 장수 충성 +5',eff:{fame:20},loyUp:5,res:'옥새는 상자 속으로 돌아갔다. 사람들은 그 겸손을 오래 이야기했다.'}]};
 function evVars(S){ return {G:S.evGen?G(S.evGen).n:'적장',BIG:S.big?S.fac[S.big].n:'적'}; }
 function evOpen(S,e){ /* 사건을 펼칠 때 등장인물을 고정한다 */ if(S.evOpen===e.id) return; S.evOpen=e.id; S.evGen=S.enemyGen; }
 function optCost(o){ return o.eff&&o.eff.gold<0?-o.eff.gold:0; }
 function optOk(S,o){ if(o.cond&&!o.cond(S)) return false; return true; }
-function evView(S,e){ evOpen(S,e); const m=evVars(S); const gold=S.fac[S.me].gold; return {id:e.id,title:e.title,text:fill(e.text,m),hist:!!D.EVENTS.find(x=>x.id===e.id),opts:e.o.map((o,i)=>({i,t:fill(o.t,m),h:fill(o.h||'',m),cost:optCost(o),lock:optCost(o)>gold?`금 ${optCost(o)} 필요 (지금 ${gold})`:''})).filter(x=>optOk(S,e.o[x.i]))}; }
+function evView(S,e){ evOpen(S,e); const m=evVars(S); const gold=S.fac[S.me].gold; return {id:e.id,title:e.title,text:fill(e.text,m),hist:!!D.EVENTS.find(x=>x.id===e.id),gen:e.gen||(e===CHENGDI?S.fac[S.me].lord:null),opts:e.o.map((o,i)=>({i,t:fill(o.t,m),h:fill(o.h||'',m),cost:optCost(o),lock:optCost(o)>gold?`금 ${optCost(o)} 필요 (지금 ${gold})`:''})).filter(x=>optOk(S,e.o[x.i]))}; }
 function pRoll(S,p){ const z=bestZ(S); if(p==='w90') return R()<(teamStat(avail(S,S.me)).w>=90?0.9:0.35); if(p==='zhi90') return R()<(z>=90?0.85:z>=80?0.5:0.25); if(p==='zhi85') return R()<(z>=85?0.8:z>=75?0.5:0.25); return R()<p; }
 function applyEff(S,eff,d){ if(!eff) return; const F=S.fac[S.me]; Object.keys(eff).forEach(k=>{ let v=eff[k]; if(k==='troops'){ if(Math.abs(v)<1) v=Math.round(F.troops*v); F.troops=Math.max(0,F.troops+v); } else if(k==='gold'){ F.gold=Math.max(0,F.gold+v); } else if(k==='fame') S.fame=Math.max(0,S.fame+v); else if(k==='goldPct'){ const x=Math.round(F.gold*v); F.gold=Math.max(0,F.gold+x); d.gold=(d.gold||0)+x; return; } d[k]=(d[k]||0)+v; }); }
-function evChoose(S,e,i){ evOpen(S,e); const o=e.o[i]; tele(S,'ev',[S.t,e.id,i]); if(optCost(o)>S.fac[S.me].gold) return {kind:'nogold',txt:`금이 모자라다. 금 ${optCost(o)}이 필요하다.`}; const isHist=!!D.EVENTS.find(x=>x.id===e.id); S.done[isHist?e.id:'r'+e.id+Math.floor(S.t/5)]=1; if(isHist){ S.stat.hist++; if(S.stat.hist>=10) META.achv.history=1; }
+function evChoose(S,e,i){ evOpen(S,e); const o=e.o[i]; tele(S,'ev',[S.t,e.id,i]); if(optCost(o)>S.fac[S.me].gold) return {kind:'nogold',txt:`금이 모자라다. 금 ${optCost(o)}이 필요하다.`}; const isHist=!!D.EVENTS.find(x=>x.id===e.id); const isP=e===CHENGDI||!!(D.PEVENTS&&D.PEVENTS.includes(e)); S.done[isHist?e.id:isP?'p'+e.id:'r'+e.id+Math.floor(S.t/5)]=1; if(isHist){ S.stat.hist++; if(S.stat.hist>=10) META.achv.history=1; }
  const m=evVars(S); const stolen=S.evGen; S.evOpen=null; const d={}; applyEff(S,o.eff,d); let R0=o; if(o.p!=null){ R0=pRoll(S,o.p)?o.ok:o.ng; applyEff(S,R0.eff,d); }
  let txt=(R0===o?o.res:R0.t)||''; const extra={};
  if(o.duel){ const du=eventDuel(S,o); return {kind:'duel',duel:du,d,txt:du.win?o.win:'',ev:e.id}; }
@@ -787,7 +931,15 @@ function evChoose(S,e,i){ evOpen(S,e); const o=e.o[i]; tele(S,'ev',[S.t,e.id,i])
  if(R0.indep){ txt+=' '+lubuIndependent(S,S.me); }
  const lose=R0.lose||o.lose; if(lose){ lose.forEach(id=>{ if(!S.gens.includes(id)) return; const to=R0.toFac||o.toFac; if(R0.kill||o.kill){ S.dead[id]=1; removeGen(S,id); } else if(to&&S.alive[to]) toFac(S,id,to); else toWild(S,id,S.me); }); }
  const k1=R0.kill1||o.kill1; if(k1&&!S.dead[k1]){ const owner=Object.keys(S.fac).find(f=>S.fac[f].gens.includes(k1)); S.dead[k1]=1; removeGen(S,k1); if(owner&&owner!==S.me) lordGone(S,owner); }
- if(o.loyUp) loyAll(S,o.loyUp);
+ if(o.loyUp) loyAll(S,o.loyUp); if(R0!==o&&R0.loyUp) loyAll(S,R0.loyUp);
+ [o,R0].filter((x,i)=>i===0||x!==o).forEach(X=>{ if(X.bon&&S.gens.includes(X.bon[0])){ const [id,st,v]=X.bon; S.bon[id]=S.bon[id]||{}; S.bon[id][st]=(S.bon[id][st]||0)+v; bind(S); d[{w:'무력',z:'지력',t:'통솔'}[st]+'·'+G(id).n]=v; }
+  if(X.also){ const a=X.also(S); if(a){ const [id,st,v]=a; S.bon[id]=S.bon[id]||{}; S.bon[id][st]=(S.bon[id][st]||0)+v; bind(S); } }
+  if(X.loy1&&S.gens.includes(X.loy1[0])){ S.loy[X.loy1[0]]=clamp((S.loy[X.loy1[0]]||60)+X.loy1[1],0,100); d['충성·'+G(X.loy1[0]).n]=X.loy1[1]; }
+  if(X.also2&&S.gens.includes(X.also2[0])) S.loy[X.also2[0]]=clamp((S.loy[X.also2[0]]||60)+X.also2[1],0,100);
+  if(X.wound) S.wounded[X.wound[0]]=S.t+X.wound[1];
+  if(X.weakf&&S.alive[X.weakf]) S.flags['weak_'+X.weakf]=S.t+3;
+  if(X.chengdi) chengdi(S);
+  if(X!==o&&X.hire&&!S.dead[X.hire]&&!S.gens.includes(X.hire)){ S.loy[X.hire]=70; join(S,X.hire); extra.hire=X.hire; } });
  if(R0.slay){ S.gens.filter(id=>G(id).s<=2&&id!==S.fac[S.me].lord).slice(0,R0.slay).forEach(id=>{ S.dead[id]=1; removeGen(S,id); }); }
  if(o.hire){ let id=o.hire; if(id==='random') id=draw(S); if(id==='han_pick') id=pre; if(id&&!S.dead[id]){ S.loy[id]=75; join(S,id); extra.hire=id; if(id==='zhugeliang') META.achv.wolong=1; } }
  if(R0.steal&&stolen&&!S.dead[stolen]&&!S.gens.includes(stolen)){ join(S,stolen); extra.hire=stolen; }
@@ -797,7 +949,7 @@ function evChoose(S,e,i){ evOpen(S,e); const o=e.o[i]; tele(S,'ev',[S.t,e.id,i])
  refresh(S); return {kind:'res',txt:fill(txt,m),d,...extra}; }
 function eventDuel(S,o){ let mine=o.hero&&avail(S,S.me).includes(o.hero)?o.hero:avail(S,S.me).slice().sort((a,b)=>G(b).w-G(a).w)[0]; let theirs=o.duel; if(theirs==='rival_dj'){ if(S.gens.includes('huangzhong')){ mine='huangzhong'; theirs='xiahouyuan'; } else { mine='xiahouyuan'; theirs='huangzhong'; } }
  if(theirs==='enemy_best'||theirs==='xiahouen'||!D.GEN[theirs]||S.dead[theirs]||S.gens.includes(theirs)){ const pool=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]).flatMap(f=>S.fac[f].gens).filter(x=>!S.dead[x]); theirs=pool.sort((a,b)=>G(b).w-G(a).w)[o.duel==='xiahouen'?Math.min(3,pool.length-1):0]||'huaxiong'; }
- const r=duelRun(S,mine,theirs); if(r.win){ S.stat.duelW++; applyEff(S,o.winEff,{}); if(o.duel==='rival_dj'){ S.dead[theirs]=1; const ow=Object.keys(S.fac).find(f=>S.fac[f].gens.includes(theirs)); removeGen(S,theirs); if(ow) lordGone(S,ow); } addLog(S,`${G(mine).n}, 일기토에서 ${L(G(theirs).n)} 꺾다.`); if(theirs==='lubu') META.achv.duel_lubu=1; if(theirs==='huaxiong'){ S.dead.huaxiong=1; removeGen(S,'huaxiong'); } }
+ const r=duelRun(S,mine,theirs); if(r.win){ S.stat.duelW++; applyEff(S,o.winEff,{}); if(o.winHire&&!S.dead[theirs]&&!S.gens.includes(theirs)){ S.loy[theirs]=70; join(S,theirs); } if(o.duel==='rival_dj'){ S.dead[theirs]=1; const ow=Object.keys(S.fac).find(f=>S.fac[f].gens.includes(theirs)); removeGen(S,theirs); if(ow) lordGone(S,ow); } addLog(S,`${G(mine).n}, 일기토에서 ${L(G(theirs).n)} 꺾다.`); if(theirs==='lubu') META.achv.duel_lubu=1; if(theirs==='huaxiong'){ S.dead.huaxiong=1; removeGen(S,'huaxiong'); } }
  else { S.stat.duelL++; applyEff(S,o.loseEff,{}); S.wounded[mine]=S.t+2; }
  return {...r,mine,theirs}; }
 function newFac(S,id,lord,gens,troops,prov){ const T=D.NEW_FAC[id]||{n:G(lord).n,c:'#555',aggr:0.5}; S.fac[id]={n:T.n,c:T.c,troops,gold:200,gens:[],lord,alive:true,aggr:T.aggr,passive:!!T.passive,pact:{}}; gens.forEach(g=>{ if(D.GEN[g]&&!S.dead[g]) toFac(S,g,id); }); if(prov){ S.prov[prov]=id; S.city[prov].mood=50; } refresh(S); }
@@ -864,14 +1016,14 @@ function endTurn(S){ if(!S.battleThisTurn) S.fatigue=Math.max(0,S.fatigue-1); S.
 function checkEnd(S){ if(S.provCount===0) return finish(S,'fallen'); if(S.provCount===16) return finish(S,'unify'); if(S.t>=TURNS){ const rk=rankList(S); const i=rk.findIndex(r=>r.f===S.me); return finish(S,i===0?'hegemon':i<=2?'three':'warlord'); } return null; }
 function rankList(S){ return Object.keys(S.fac).filter(f=>S.alive[f]).map(f=>({f,n:S.fac[f].n,p:myProvs(S,f).length,tr:S.fac[f].troops,g:S.fac[f].gens.length})).sort((a,b)=>b.p-a.p||b.tr-a.tr); }
 function finish(S,k){ if(S.ended) return S.ending; S.ended=true; S.ending=k; const unifyB=k==='unify'?3000+(TURNS-S.t)*120:0; const gens=Object.keys(S.everGen).length;
- S.score=S.provCount*150+gens*20+S.fame*3+S.stat.duelW*50+S.stat.scheme*40+S.stat.hist*30+unifyB+({hegemon:800,three:400,warlord:100,fallen:0,unify:0}[k]);
+ S.score=S.provCount*150+gens*20+S.fame*3+(S.rank||0)*120+(S.flags.empme?1500:0)+S.stat.duelW*50+S.stat.scheme*40+S.stat.hist*30+unifyB+({hegemon:800,three:400,warlord:100,fallen:0,unify:0}[k]);
  META.plays++; META.endings[k]=(META.endings[k]||0)+1; if(k==='unify'){ META.unify++; if(S.t<=20) META.achv.fast=1; if(!S.stat.lostProv) META.achv.noloss=1; }
  if(['guanyu','zhangfei','zhaoyun','machao','huangzhong'].every(id=>S.gens.includes(id))) META.achv.five_tigers=1; if(Object.keys(META.collected).length>=30) META.achv.collector=1;
  const before=META.unlocked.slice(); if(META.plays>=1) ['yuan','dong'].forEach(f=>{ if(!META.unlocked.includes(f)) META.unlocked.push(f); }); if(META.plays>=3&&!META.unlocked.includes('ma')) META.unlocked.push('ma');
  S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); const prev=META.best[S.me]; if(!prev||S.score>prev) META.best[S.me]=S.score;
  META.hall.push({f:S.me,n:D.FAC[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
  addLog(S,D.ENDINGS[k].t+'.'); return k; }
-return {bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
+return {CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
  battle,roundGo,myScheme,useScheme,duelable,duelGo,refuseChallenge,battleEnd,recruitP,captive,planThreat,advice,startTurn,world,eventFor,evView,evChoose,endTurn,checkEnd,rankList,finish,myOf,enemyOf,facColor,D};
 })();
 if(typeof module!=='undefined') module.exports=SG;
@@ -924,7 +1076,7 @@ function tag(id,c,scale=3){ const d=document.createElement('div'); d.style.cssTe
 /* ---------- 상단 ---------- */
 function drawHud(){ const S=G&&G.S; if(!S||G.ph==='end'||G.ph==='pick'){ hud.style.display='none'; return; } hud.style.display=''; const F=S.fac[S.me]; document.documentElement.style.setProperty('--fc',facColor(S.me));
  const left=SG.TURNS-S.t; const rank=SG.rankList(S).findIndex(r=>r.f===S.me)+1;
- hud.innerHTML=`<div class="hr"><div id="hl"></div><div><div class="hn">${esc(F.n)}군</div><div class="hs">명성 ${S.fame}${S.fatigue?` · <span style="color:var(--red)">피로 ${S.fatigue}</span>`:''}${S.flags.emperor>S.t?' · 천자 보호':''}</div></div><div class="yr"><b>${SG.year(S.t)}년</b><small>${left}턴 남음 · ${rank}위</small></div></div>
+ hud.innerHTML=`<div class="hr"><div id="hl"></div><div><div class="hn">${esc(F.n)}군</div><div class="hs">${esc(SG.rankName(S))} · 명성 ${S.fame}${S.fatigue?` · <span style="color:var(--red)">피로 ${S.fatigue}</span>`:''}${S.flags.emperor>S.t?' · 천자 보호':''}</div></div><div class="yr"><b>${SG.year(S.t)}년</b><small>${left}턴 남음 · ${rank}위</small></div></div>
  <div class="res"><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>병력</i><b>${nf(F.troops)}</b></div><div class="rs"><i>금</i><b>${nf(F.gold)}</b></div><div class="rs"><i>장수</i><b>${F.gens.length}</b></div><div class="rs"><i>책사</i><b>${SG.bestZ(S)}</b></div></div>
  <div class="bar"><i style="width:${Math.round(100*S.t/SG.TURNS)}%"></i></div>`;
  $('#hl').appendChild(genCv(F.lord,2,facColor(S.me))); }
@@ -1005,7 +1157,7 @@ function pick(){ const U=SG.META.unlocked; main.innerHTML=`<div class="card"><di
  main.querySelectorAll('.sp').forEach(el=>el.appendChild(genCv(el.dataset.id,3,el.dataset.c)));
  main.querySelectorAll('.lord').forEach(b=>b.onclick=()=>{ const f=b.dataset.f; if(!U.includes(f)) return toast(D.UNLOCK_RULE[f]); SFX.drum(); const S=SG.newGame(f); G={S,ph:'turn'}; startTurn(); }); }
 function startTurn(){ const S=G.S; G.adv=SG.startTurn(S); const e=SG.eventFor(S); if(e){ G.ev=e.id; G.ph='event'; } else G.ph='turn'; persist(); render(); }
-function findEv(id){ return D.EVENTS.find(e=>e.id===id)||D.REVENTS.find(e=>e.id===id); }
+function findEv(id){ return D.EVENTS.find(e=>e.id===id)||D.REVENTS.find(e=>e.id===id)||(D.PEVENTS||[]).find(e=>e.id===id)||(id==='chengdi'?SG.CHENGDI:null); }
 /* 한 해 명령 */
 function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.targets(S,S.me,0); const a=G.adv; const a2=S.army2; const a2t=a2?SG.targets(S,S.me,1):[]; const a2ok=a2&&G.a2t!==S.t&&a2t.length;
  main.innerHTML=`${a?`<div class="card advice" style="padding:10px 13px;display:flex;gap:9px;align-items:center"><div id="adv"></div><div class="txt" style="font-size:13.5px;line-height:1.5">${esc(a.txt)}${a.acc?`<div class="sub" style="font-size:11.5px">확신 ${Math.round(a.acc*100)}%</div>`:''}</div></div>`:''}
@@ -1132,18 +1284,18 @@ function reveal(id,txt,done){ const g=SG.G(id); const ov=document.createElement(
 function hire(S){ const h=G.hire; G.ph='turn'; persist(); reveal(h.id,h.txt,()=>{ G.lastCmd=`${J(SG.G(h.id).n,'을','를')} 얻었다.`; runWorld(); }); turn(S); }
 /* 사건 */
 function event(S){ const e=findEv(G.ev); const v=SG.evView(S,e); persist();
- main.innerHTML=`<div class="card"><div class="kick${v.hist?' hist':''}">${v.hist?'📜 역사 · ':''}${SG.when(S)}</div><h2>${esc(v.title)}</h2><div class="txt">${esc(v.text)}</div></div>
+ main.innerHTML=`<div class="card">${v.gen?`<div style="display:flex;gap:10px;align-items:center;margin-bottom:4px"><div id="evg"></div><div><div class="kick">${v.id==='chengdi'?'👑 천명':`🎖️ ${esc(SG.G(v.gen).n)}의 이야기`} · ${SG.when(S)}</div><h2 style="margin:2px 0 0">${esc(v.title)}</h2></div></div>`:`<div class="kick${v.hist?' hist':''}">${v.hist?'📜 역사 · ':''}${SG.when(S)}</div><h2>${esc(v.title)}</h2>`}<div class="txt">${esc(v.text)}</div></div>
  <div class="opts">${v.opts.map(o=>`<button class="opt${o.lock?' lock':''}" data-i="${o.i}" style="${o.lock?'opacity:.45':''}">${esc(o.t)}${o.lock?`<div class="hint" style="color:var(--red)">🔒 ${esc(o.lock)}</div>`:o.h?`<div class="hint">${esc(o.h)}</div>`:''}</button>`).join('')}</div>`;
  main.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(b.classList.contains('lock')) return toast('금이 모자라다'); SFX.tap(); const r=SG.evChoose(S,e,+b.dataset.i); if(r.kind==='nogold') return toast(r.txt); G.er=r; persist();
   if(r.kind==='duel'){ duelShow({...r.duel,fate:null},()=>{ G.ph='evres'; persist(); render(); }); return; }
   if(r.hire){ reveal(r.hire,SG.hireLine(r.hire),()=>{ G.ph='evres'; persist(); render(); }); return; }
-  G.ph='evres'; render(); }); }
+  G.ph='evres'; render(); }); if(v.gen&&$('#evg')) $('#evg').appendChild(genCv(v.gen,3,facColor(S.me))); }
 function evres(S){ const r=G.er; const d=r.d||{};
- const chips=Object.keys(d).map(k=>{ const v=d[k]; const n={gold:'금',troops:'병력',fame:'명성',prov:'영토'}[k]; if(!n) return ''; if(k==='prov') return `<span class="chip on">+ ${esc(v)}</span>`; return `<span class="chip ${v>0?'on':''}">${n} ${v>0?'+':''}${nf(v)}</span>`; }).join('');
+ const chips=Object.keys(d).map(k=>{ const v=d[k]; const n={gold:'금',troops:'병력',fame:'명성',prov:'영토'}[k]||(k.includes('·')?k.split('·')[1]+' '+k.split('·')[0]:null); if(!n) return ''; if(k==='prov') return `<span class="chip on">+ ${esc(v)}</span>`; return `<span class="chip ${v>0?'on':''}">${n} ${v>0?'+':''}${nf(v)}</span>`; }).join('');
  main.innerHTML=`<div class="card"><div class="txt">${esc(r.kind==='duel'?(r.duel.win?r.txt:'일기토에서 졌다. 장수는 몸져누웠다.'):r.txt)}</div><div style="margin-top:9px">${chips}</div></div><button class="btn" id="nx">계속</button>`;
  $('#nx').onclick=()=>{ SFX.tap(); if(S.provCount===0){ SG.checkEnd(S); G.ph='end'; persist(); return render(); } if(r.skip){ G.lastCmd='초가에서 한 해를 보냈다.'; return runWorld(); } G.ph='turn'; persist(); render(); }; }
 /* 세계 */
-function runWorld(){ const S=G.S; const pre=Object.assign({},S.prov); const w=SG.world(S); G.news=w.news; G.threat=w.threat; G.inc=w.inc; G.flash=Object.keys(S.prov).filter(p=>S.prov[p]!==pre[p]); G.ph='world'; persist(); render(); }
+function runWorld(){ const S=G.S; const pre=Object.assign({},S.prov); const w=SG.world(S); G.news=w.news; const pr=w.news.find(n=>n.rank); if(pr){ setTimeout(()=>{ SFX.gong&&SFX.gong(); toast(`🎖️ ${SG.RANKS[pr.rank].n}에 올랐다`); },400); } G.threat=w.threat; G.inc=w.inc; G.flash=Object.keys(S.prov).filter(p=>S.prov[p]!==pre[p]); G.ph='world'; persist(); render(); }
 function world(S){ const th=G.threat; const inc=G.inc||{gold:0,troops:0}; const forecast=G.adv&&G.adv.pid;
  main.innerHTML=`${G.lastCmd?`<div class="card" style="padding:11px 14px"><div class="txt" style="font-size:14.5px">${esc(G.lastCmd)}</div></div>`:''}
  <div class="card"><div class="kick">${SG.when(S)} · 천하의 소식</div>${G.news.length?G.news.slice(0,5).map(n=>`<div class="news${n.fl?' fl':''}" style="${n.mine||n.warn?'color:var(--red);font-weight:700':''}"><i style="background:${n.f?facColor(n.f):'#bbb'}"></i><span>${esc(n.txt)}</span></div>`).join(''):'<div class="sub" style="margin-top:4px">조용한 해였다.</div>'}<div class="sub" style="margin-top:6px">세수 금 +${inc.gold}${inc.upkeep?` · 군량 −${inc.upkeep}`:''} · 병력 +${nf(inc.troops)}${inc.desert?` · <b class="bad">탈영 ${nf(inc.desert)}</b>`:''}</div></div>
@@ -1169,13 +1321,35 @@ function end(S){ const E=D.ENDINGS[S.ending]; const gens=Object.keys(S.everGen);
  $('#ag').onclick=()=>{ G={ph:'pick'}; persist(); render(); }; $('#cv').onclick=()=>{ G=null; persist(); render(); }; }
 /* 장수 탭 */
 function gensView(){ const M=SG.META; const S=G&&G.S; const mine=S?S.fac[S.me].gens.slice().sort((a,b)=>SG.G(b).s-SG.G(a).s||SG.G(b).w+SG.G(b).z-SG.G(a).w-SG.G(a).z):[];
- main.innerHTML=`${S?`<div class="card"><div class="kick">휘하 장수 ${mine.length}명 · 군주 ${esc(SG.G(S.fac[S.me].lord).n)}</div>${mine.map(id=>gline(id,S)).join('')}</div>
+ main.innerHTML=`${S?rankCard(S):''}${S&&!PP?`<div class="card"><div class="kick">휘하 장수 ${mine.length}명 · 군주 ${esc(SG.G(S.fac[S.me].lord).n)}</div>${mine.map(id=>gline(id,S)).join('')}</div>
  <div class="card"><div class="kick">우리 고을</div>${SG.myProvs(S).map(p=>`<div class="news"><span style="font-weight:900;min-width:36px">${D.PROV[p].n}</span><span class="sub">수비 ${nf(S.city[p].gar)} · 민심 <b style="color:${S.city[p].mood<35?'var(--red)':'var(--ink)'}">${Math.round(S.city[p].mood)}</b>${D.TRAIT[p]?' · '+esc(D.TRAIT[p].n)+'('+esc(D.TRAIT[p].d)+')':''}</span></div>`).join('')}</div>`:''}
  <div class="card"><div class="kick">장수 도감 ${Object.keys(M.collected).length}/${Object.keys(D.GEN).length}</div><div class="grid" id="all" style="margin-top:6px"></div></div>`;
  main.querySelectorAll('.gs').forEach(el=>el.appendChild(genCv(el.dataset.id,2,S?facColor(S.me):null)));
  main.querySelectorAll('.rw').forEach(b=>b.onclick=()=>{ const r=SG.reward(S,b.dataset.rw); toast(r.ok?r.txt:r.msg); persist(); render(); });
+ if(S) bindPosts(S);
  Object.values(D.GEN).sort((a,b)=>b.s-a.s).forEach(g=>{ const d=document.createElement('div'); const on=M.collected[g.id]; d.className='cell'+(on?' on':''); const c=genCv(g.id,2); if(!on){ c.style.filter='brightness(0) opacity(.25)'; } d.appendChild(c); d.appendChild(document.createTextNode(on?g.n:'???')); $('#all').appendChild(d); }); }
-function gline(id,S){ const g=SG.G(id); const sc=D.schemeOf(id); let role='', loy=''; if(S&&S.gens.includes(id)){ const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[]; role=t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; const l=id===S.fac[S.me].lord?100:(S.loy[id]==null?65:S.loy[id]); loy=id===S.fac[S.me].lord?'군주':`충성 <b style="color:${l<35?'var(--red)':l<55?'#e67e22':'var(--green)'}">${l}</b>`; }
+/* 벼슬 · 보직 */
+let PP=null; // 고르는 중인 보직 {k, id}
+function rankCard(S){ const nx=SG.nextRank(S); const R=SG.RANKS;
+ const bar=(v,m)=>`<span style="display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin:0 4px"><i style="display:block;height:100%;border-radius:3px;background:var(--fc);width:${Math.min(100,Math.round(100*v/m))}%"></i></span>`;
+ const head=`<div class="kick">🎖️ 벼슬 · ${R.slice(0,5).map((r,i)=>i<=(S.rank||0)?`<b style="color:var(--fc)">${r.n}</b>`:r.n).join(' › ')}</div><h2 style="margin:2px 0">${esc(SG.rankName(S))}</h2>
+ ${nx?`<div class="sub" style="font-size:12.5px">다음 <b>${nx.n}</b> · 명성 ${bar(S.fame,nx.fame)}${S.fame}/${nx.fame} · 영토 ${bar(S.provCount,nx.prov)}${S.provCount}/${nx.prov}</div><div class="sub" style="font-size:12px;margin-top:2px">${esc(nx.perk)}</div>`:`<div class="sub" style="font-size:12.5px">${S.flags.empme?'천명을 받았다. 천하가 우리를 노린다.':'더 오를 곳은 옥좌뿐이다.'}</div>`}`;
+ if(PP) return `<div class="card">${head}</div>`+postPicker(S);
+ const slots=SG.POSTS.map(P=>{ const open=SG.postOpen(S,P.k); const id=S.post&&S.post[P.k]; const at=S.postAt&&S.postAt[P.k];
+  if(!open) return `<div class="news" style="opacity:.5"><span style="font-weight:900;min-width:52px">${P.n}</span><span class="sub">🔒 ${esc(R[P.r].n)}에 열림</span></div>`;
+  return `<div class="news" style="align-items:center"><span style="font-weight:900;min-width:52px">${P.n}</span><span class="sub" style="flex:1">${id?`<b style="color:var(--ink)">${esc(SG.G(id).n)}</b>${at?' · '+esc(D.PROV[at].n):''}`:esc(P.d)}</span><button class="btn ghost ps" data-k="${P.k}" style="width:auto;padding:5px 9px;font-size:12px">${id?'바꾸기':'맡기기'}</button></div>`; }).join('');
+ return `<div class="card">${head}<div class="kick" style="margin-top:10px">보직 · 군사 말고는 출진하지 않는다</div>${slots}</div>`; }
+function postPicker(S){ const P=SG.POSTS.find(x=>x.k===PP.k); const lord=S.fac[S.me].lord; const st=P.k==='gun'||P.k==='nae'?'z':P.k==='dok'?'t':'wt';
+ if(PP.id&&P.city){ const mine=SG.myProvs(S); return `<div class="card"><div class="kick">${esc(SG.G(PP.id).n)} · 어느 성을 맡길까</div>${mine.map(p=>`<button class="btn ghost pc" data-p="${p}" style="margin-top:6px;text-align:left">${esc(D.PROV[p].n)} <span class="sub">수비 ${nf(S.city[p].gar)}${p===S.base?' · 🚩본대':''}${SG.NB[p].some(q=>S.prov[q]!==S.me)?' · 접경':''}</span></button>`).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
+ const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[];
+ const L=S.gens.filter(id=>P.k==='gun'||id!==lord).sort((a,b)=>{ const f=x=>st==='wt'?SG.G(x).w+SG.G(x).t:SG.G(x)[st]; return f(b)-f(a); });
+ return `<div class="card"><div class="kick">${esc(P.n)} 맡기기</div><div class="sub" style="font-size:12.5px">${esc(P.d)}</div>${S.post[P.k]?`<button class="btn ghost pg" data-id="" style="margin-top:6px">비워 둔다</button>`:''}${L.map(id=>{ const g=SG.G(id); const cur=Object.keys(S.post||{}).find(k=>S.post[k]===id); const tag=cur?SG.POSTS.find(x=>x.k===cur).n:t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; return `<button class="pg" data-id="${id}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left"><span class="gp" data-id="${id}"></span><b style="flex:1;font-size:15px">${esc(g.n)}<small style="display:block;font-weight:600;color:var(--sub);font-size:11.5px">${tag}</small></b><span style="font-size:12.5px">무 <b>${g.w}</b> 지 <b>${g.z}</b> 통 <b>${g.t}</b></span></button>`; }).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
+function bindPosts(S){ main.querySelectorAll('.ps').forEach(b=>b.onclick=()=>{ PP={k:b.dataset.k}; SFX.tap(); render(); });
+ main.querySelectorAll('.gp').forEach(el=>el.appendChild(genCv(el.dataset.id,2,facColor(S.me))));
+ main.querySelectorAll('.pg').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; const P=SG.POSTS.find(x=>x.k===PP.k); if(id&&P.city){ PP.id=id; return render(); } const r=SG.setPost(S,PP.k,id||null); if(!r.ok) return toast(r.msg); toast(id?`${SG.G(id).n} → ${P.n}`:`${P.n} 자리를 비웠다`); PP=null; persist(); render(); });
+ main.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{ const r=SG.setPost(S,PP.k,PP.id,b.dataset.p); if(!r.ok) return toast(r.msg); toast(`${SG.G(PP.id).n} → ${D.PROV[b.dataset.p].n} 수비장`); PP=null; persist(); render(); });
+ const cx=$('#pcx'); if(cx) cx.onclick=()=>{ PP=null; render(); }; }
+function gline(id,S){ const g=SG.G(id); const sc=D.schemeOf(id); let role='', loy=''; if(S&&S.gens.includes(id)){ const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[]; const pk=Object.keys(S.post||{}).find(k=>S.post[k]===id); const PS=pk&&SG.POSTS.find(x=>x.k===pk); role=PS?`🎖️${PS.n}${S.postAt&&S.postAt[pk]?'('+D.PROV[S.postAt[pk]].n+')':''}`+(pk==='gun'&&t0.includes(id)?' · 🚩본대':''):t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; const l=id===S.fac[S.me].lord?100:(S.loy[id]==null?65:S.loy[id]); loy=id===S.fac[S.me].lord?'군주':`충성 <b style="color:${l<35?'var(--red)':l<55?'#e67e22':'var(--green)'}">${l}</b>`; }
  return `<div class="gcard"><div class="gs" data-id="${id}"></div><div class="gn">${esc(g.n)} <span class="st5">${stars(g.s)}</span><small>${role?role+' · ':''}${loy}${sc?` · <span style="color:#a8581a">${D.SCHEME[sc.k].ic} ${esc(sc.n)}</span>`:''}${S&&S.wounded[id]>S.t?' · <span style="color:var(--red)">부상</span>':''}</small></div><div class="stat3"><span>무 <b>${g.w}</b></span><span>지 <b>${g.z}</b></span><span>통 <b>${g.t}</b></span></div>${S&&S.gens.includes(id)&&id!==S.fac[S.me].lord&&(S.loy[id]==null?65:S.loy[id])<80?`<button class="btn ghost rw" data-rw="${id}" style="width:auto;padding:6px 8px;font-size:12px;margin-left:6px">포상 60</button>`:''}</div>`; }
 function recView(){ const M=SG.META; const E=D.ENDINGS;
  main.innerHTML=`<div class="card"><div class="kick">${M.plays}판의 기록</div><h2>기록</h2><div class="sub">엔딩</div>${Object.keys(E).map(k=>`<span class="chip ${M.endings[k]?'on':''}">${M.endings[k]?E[k].ic+' '+E[k].t+' ×'+M.endings[k]:'???'}</span>`).join('')}</div>
