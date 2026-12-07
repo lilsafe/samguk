@@ -958,23 +958,27 @@ function loadOnline(){ const sc=document.createElement('script'); sc.src='https:
  sc.onerror=()=>{ ON.status='off'; }; document.head.appendChild(sc); }
 async function setUser(u){ const same=ON.user&&u&&ON.user.id===u.id; ON.user=u||null; ON.status=u?'in':'out'; if(!u){ ON.nick=null; return; } if(same&&ON.nick) return;
  try{ const {data}=await ON.sb.from('sg_players').select('nickname').eq('user_id',u.id).maybeSingle(); ON.nick=data?data.nickname:null; }catch(e){}
- if(G&&G.S&&G.S.ended&&!G.S.submitted) submitRun(G.S); if(tab==='rank') render(); }
+ flushPending(); if(tab==='rank') render(); }
 function login(){ if(!ON.sb) return toast('온라인 기능을 불러오는 중이다'); ON.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}); }
 async function logout(){ if(ON.sb) await ON.sb.auth.signOut(); ON.user=null; ON.nick=null; ON.status='out'; render(); }
-async function saveNick(n){ n=(n||'').trim(); if(n.length<2||n.length>12) return toast('이름은 2~12자'); const {error}=await ON.sb.from('sg_players').upsert({user_id:ON.user.id,nickname:n,updated_at:new Date().toISOString()}); if(error) return toast(/duplicate|unique/.test(error.message)?'이미 누군가 쓰는 이름이다':'저장 실패'); ON.nick=n; toast('이름을 새겼다'); if(G&&G.S&&G.S.ended&&!G.S.submitted) submitRun(G.S); render(); }
-async function submitRun(S){ if(!ON.sb||!ON.user||!ON.nick||S.submitted||S.submitting) return; S.submitting=true;
- const row={lord:S.me,ending:S.ending,score:Math.min(30000,S.score|0),turns:S.t,provinces:S.provCount,gens:Object.keys(S.everGen).length,duel_w:S.stat.duelW,schemes:S.stat.scheme,hist:S.stat.hist,lost_prov:S.stat.lostProv,version:'v3'};
- try{ const {data,error}=await ON.sb.from('sg_runs').insert(row).select('id').single(); if(error){ S.submitting=false; return toast(/too fast/.test(error.message)?'기록은 2분에 한 번만 올라간다':'기록을 올리지 못했다'); }
-  S.submitted=data.id; persist(); await ON.sb.from('sg_run_logs').insert({run_id:data.id,log:{me:S.me,ending:S.ending,tele:S.tele,stat:S.stat,maxProv:S.maxProv,fame:S.fame,log:S.log.slice(-60)}});
-  const {count}=await ON.sb.from('sg_rank_daily').select('user_id',{count:'exact',head:true}).gt('score',row.score); ON.myRank=(count||0)+1; toast(`오늘의 랭킹 ${ON.myRank}위에 이름을 올렸다`); if(G&&G.ph==='end') render(); }catch(e){ S.submitting=false; } }
+async function saveNick(n){ n=(n||'').trim(); if(n.length<2||n.length>12) return toast('이름은 2~12자'); const {error}=await ON.sb.from('sg_players').upsert({user_id:ON.user.id,nickname:n,updated_at:new Date().toISOString()}); if(error) return toast(/duplicate|unique/.test(error.message)?'이미 누군가 쓰는 이름이다':'저장 실패'); ON.nick=n; toast('이름을 새겼다'); flushPending(); render(); }
+function runRow(S){ return {row:{lord:S.me,ending:S.ending,score:Math.min(30000,S.score|0),turns:S.t,provinces:S.provCount,gens:Object.keys(S.everGen).length,duel_w:S.stat.duelW,schemes:S.stat.scheme,hist:S.stat.hist,lost_prov:S.stat.lostProv,version:'v3'},log:{me:S.me,ending:S.ending,tele:S.tele,stat:S.stat,maxProv:S.maxProv,fame:S.fame,log:S.log.slice(-60)},at:Date.now()}; }
+/* 로그인·닉네임 전에 끝난 판은 가장 좋은 한 판을 보관했다가 나중에 올린다 */
+function pending(){ return load('sg_pending')||null; }
+function queueRun(S){ if(S.queued||S.submitted) return; S.queued=1; const r=runRow(S), p=pending(); if(!p||r.row.score>p.row.score||Date.now()-p.at>6*864e5) save('sg_pending',r); persist(); }
+async function submitRun(S){ queueRun(S); return flushPending(); }
+async function flushPending(){ const P=pending(); if(!P||!ON.sb||!ON.user||!ON.nick||ON.sending) return; ON.sending=true;
+ try{ const {data,error}=await ON.sb.from('sg_runs').insert(P.row).select('id').single(); if(error){ ON.sending=false; return toast(/too fast/.test(error.message)?'기록은 2분에 한 번만 올라간다':'기록을 올리지 못했다'); }
+  localStorage.removeItem('sg_pending'); if(G&&G.S&&G.S.queued&&(G.S.score|0)===P.row.score&&G.S.me===P.row.lord) G.S.submitted=data.id; persist(); await ON.sb.from('sg_run_logs').insert({run_id:data.id,log:P.log});
+  const {count}=await ON.sb.from('sg_rank_daily').select('user_id',{count:'exact',head:true}).gt('score',P.row.score); ON.myRank=(count||0)+1; ON.rows=null; toast(`${P.row.score.toLocaleString()}점 · 오늘의 랭킹 ${ON.myRank}위에 이름을 올렸다`); render(); }catch(e){} ON.sending=false; }
 async function loadRanks(){ ON.rows=null; ON.err=null; try{ if(ON.rankKind==='hall'){ const {data,error}=await ON.sb.from('sg_legend_hall').select('*').order('kst_day',{ascending:false}).order('rank').limit(40); if(error) throw error; ON.rows=data||[]; }
   else { const v={day:'sg_rank_daily',week:'sg_rank_weekly',legend:'sg_rank_legend'}[ON.rankKind]; const {data,error}=await ON.sb.from(v).select('*'); if(error) throw error; ON.rows=data||[]; } }catch(e){ ON.err='랭킹을 불러오지 못했다'; ON.rows=[]; } if(tab==='rank') rankView(); }
 function lordName(f){ return (D.FAC[f]||{n:f}).n; }
 function rankView(){ hud.style.display='none'; const st=ON.status;
  const acct=st==='off'||!ON.sb?`<div class="card sub">이 화면에서는 온라인 랭킹을 쓸 수 없다. 공개 사이트에서 구글로 로그인하면 랭킹에 이름이 오른다.</div>`:
   st==='loading'?`<div class="card sub">불러오는 중…</div>`:
-  !ON.user?`<div class="card"><div class="kick">랭킹 참가</div><h2>이름을 천하에 새겨라</h2><div class="sub">구글로 로그인하면 판이 끝날 때마다 점수가 자동으로 올라간다. 랭킹에는 닉네임만 보인다. 플레이 기록(선택·전투 결과)은 게임을 더 재미있게 고치는 데 쓰인다.</div><button class="btn" id="li" style="margin-top:10px">G 구글로 로그인</button></div>`:
-  !ON.nick?`<div class="card"><div class="kick">닉네임 정하기</div><h2>강호에 쓸 이름</h2><input class="nm" id="nk" maxlength="12" placeholder="2~12자" style="width:100%;font:inherit;font-size:17px;font-weight:800;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px"><button class="btn" id="sv" style="margin-top:8px">이 이름으로</button><button class="btn ghost" id="lo" style="margin-top:6px">로그아웃</button></div>`:
+  !ON.user?`<div class="card"><div class="kick">랭킹 참가</div><h2>이름을 천하에 새겨라</h2>${pending()?`<div class="sub" style="margin-bottom:6px">보관 중인 기록 <b>${pending().row.score.toLocaleString()}점</b> · 로그인하면 올라간다.</div>`:''}<div class="sub">구글로 로그인하면 판이 끝날 때마다 점수가 자동으로 올라간다. 랭킹에는 닉네임만 보인다. 플레이 기록(선택·전투 결과)은 게임을 더 재미있게 고치는 데 쓰인다.</div><button class="btn" id="li" style="margin-top:10px">G 구글로 로그인</button></div>`:
+  !ON.nick?`<div class="card"><div class="kick">닉네임 정하기</div><h2>강호에 쓸 이름</h2>${pending()?`<div class="sub" style="margin-bottom:8px">아직 올라가지 않은 기록이 있다 · <b>${pending().row.score.toLocaleString()}점</b> (${esc(lordName(pending().row.lord))}). 이름을 정하면 바로 랭킹에 올라간다.</div>`:'<div class="sub" style="margin-bottom:8px">이름을 정해야 판이 끝날 때 랭킹에 올라간다.</div>'}<input class="nm" id="nk" maxlength="12" placeholder="2~12자" value="${esc(((ON.user&&ON.user.user_metadata&&(ON.user.user_metadata.full_name||ON.user.user_metadata.name))||'').slice(0,12))}" style="width:100%;font:inherit;font-size:17px;font-weight:800;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px"><button class="btn" id="sv" style="margin-top:8px">이 이름으로</button><button class="btn ghost" id="lo" style="margin-top:6px">로그아웃</button></div>`:
   `<div class="card" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div class="kick">로그인됨</div><b style="font-size:16px">${esc(ON.nick)}</b></div><button class="btn ghost" id="cn" style="width:auto;padding:7px 10px;font-size:12.5px">이름 변경</button><button class="btn ghost" id="lo" style="width:auto;padding:7px 10px;font-size:12.5px">로그아웃</button></div>`;
  const K=[['day','오늘'],['week','이번 주'],['legend','전설 TOP 10'],['hall','명예의 전당']];
  const rows=ON.rows; let list='';
@@ -1151,7 +1155,7 @@ function world(S){ const th=G.threat; const inc=G.inc||{gold:0,troops:0}; const 
  else $('#nx').onclick=()=>{ SFX.tap(); nextSeason(); }; }
 function nextSeason(){ const S=G.S; SG.endTurn(S); if(!S.ended) SG.checkEnd(S); if(S.ended){ G.ph='end'; persist(); return render(); } startTurn(); }
 /* 끝 */
-function end(S){ const E=D.ENDINGS[S.ending]; const gens=Object.keys(S.everGen); if(ON.user&&ON.nick&&!S.submitted) submitRun(S);
+function end(S){ const E=D.ENDINGS[S.ending]; const gens=Object.keys(S.everGen); if(!S.submitted) submitRun(S);
  main.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:46px">${E.ic}</div><h2 style="font-size:24px">${E.t}</h2><div class="txt" style="font-size:14.5px">${esc(E.d)}</div>
  <div class="res" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="rs"><i>점수</i><b>${S.score.toLocaleString()}</b></div><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>${SG.when(S)}</i><b>${S.t}턴</b></div></div>
  <div class="sub" style="margin-top:8px">일기토 ${S.stat.duelW}승 · 계책 성공 ${S.stat.scheme} · 역사 사건 ${S.stat.hist} · 참수 ${S.stat.exec}</div>
