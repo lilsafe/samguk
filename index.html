@@ -57,6 +57,8 @@ h2{font-size:19px;font-weight:900;margin:3px 0 7px;line-height:1.35}
 .cmd .ic{font-size:22px}
 .cmd b{display:block;font-size:15px;font-weight:900}
 .cmd span{display:block;font-size:11.5px;color:var(--sub)}
+.cmd.dim{opacity:.5}
+.shop{border:1.5px dashed var(--line)}
 .cmd.main{border-color:var(--fc);background:color-mix(in srgb,var(--fc) 8%,#fff)}
 /* 전투 */
 .army{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
@@ -463,7 +465,8 @@ function seed(s){ let a=s>>>0; R=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a
 const rr=(a,b)=>a+R()*(b-a), pick=a=>a[Math.floor(R()*a.length)], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const NB={}; Object.keys(D.PROV).forEach(p=>NB[p]=[]); D.ADJ.forEach(([a,b])=>{ NB[a].push(b); NB[b].push(a); });
 const TURNS=30, Y0=184;
-const G=id=>D.GEN[id];
+let GB={}; const G=id=>GB[id]||D.GEN[id];
+function bind(S){ GB={}; Object.entries(S.bon||{}).forEach(([id,b])=>{ const g=D.GEN[id]; if(g) GB[id]=Object.assign({},g,{w:g.w+(b.w||0),z:g.z+(b.z||0),t:g.t+(b.t||0)}); }); }
 function jo(w,a,b){ const c=String(w).slice(-1).charCodeAt(0); if(c<0xAC00||c>0xD7A3) return w+a; return w+(((c-0xAC00)%28)?a:b); }
 function fill(t,m){ return String(t||'').replace(/\{([A-Z]+)\}(이\(가\)|을\(를\)|은\(는\))?/g,(all,k,p)=>{ const v=m[k]; if(v==null) return all; if(!p) return v; return p==='이(가)'?jo(v,'이','가'):p==='을(를)'?jo(v,'을','를'):jo(v,'은','는'); }); }
 const I=n=>jo(n,'이','가'), L=n=>jo(n,'을','를'), N=n=>jo(n,'은','는');
@@ -472,7 +475,7 @@ const META0=()=>({plays:0,unify:0,collected:{},endings:{},achv:{},hall:[],unlock
 let META=META0(); function setMeta(m){ META=Object.assign(META0(),m||{}); }
 /* ---------- 새 판 ---------- */
 function newGame(me){ const S={v:3,me,t:0,fame:10,flags:{},log:[],news:[],done:{},fac:{},prov:{},city:{},wild:[],wildFrom:{},everGen:{},wounded:{},dead:{},loy:{},
-  stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1};
+  stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1,bon:{},shop:null,shopN:{}}; GB={};
  Object.keys(D.FAC).forEach(f=>{ const F=D.FAC[f]; S.fac[f]={n:F.n,c:F.c,troops:F.troops,gold:F.gold,gens:[],lord:F.lord,alive:true,aggr:F.aggr,passive:!!F.passive,pact:{}}; F.prov.forEach(p=>S.prov[p]=f); });
  Object.keys(D.PROV).forEach(p=>S.city[p]={gar:D.PROV[p].dev*3500,mood:70});
  Object.values(D.GEN).forEach(g=>{ if(g.f) S.fac[g.f].gens.push(g.id); else S.wild.push(g.id); });
@@ -543,6 +546,27 @@ function draw(S){ const y=year(S.t); const pool=S.wild.filter(id=>G(id).y<=y&&!S
 const HIRE_LINES=['"주공의 그릇, 소문보다 크구려."','"오래 기다렸소."','"밥은 넉넉히 주시오."','"한번 믿어 보겠소."','말없이 무릎을 꿇었다.'];
 function hireLine(id){ const g=G(id); const sp={zhugeliang:'"천하를 셋으로 나누소서."',guanyu:'"이 칼은 의를 위해서만 듭니다."',zhaoyun:'"상산 조자룡, 주공을 따르겠습니다."',lubu:'"나를 쓸 그릇이 되는가."',simayi:'"때를 기다렸을 뿐이오."',zhouyu:'"강동의 바람은 제가 압니다."',dianwei:'"주공의 등 뒤는 제가 지킵니다."',guojia:'"재미있는 주공이시군."',xuchu:'"밥부터 주시오."',pangtong:'"얼굴 말고 머리를 보시오."',ganning:'"방울 소리가 들리면 제가 온 겁니다."',jiaxu:'"살아남는 쪽에 서는 것이 제 재주입니다."',zhangjiao:'"황천은 아직 죽지 않았소."',jiangwei:'"승상의 뜻을 잇겠습니다."'}[id];
  return `${g.n} ${'★'.repeat(g.s)} — ${sp||pick(HIRE_LINES)}`; }
+/* ---------- 상점: 매 턴 1개, 명령과 별개 ---------- */
+const SHOP={
+ wall:{ic:'🧱',n:'성벽 보수',d:'고른 성 수비대 보강',base:160,pick:'city'},
+ spy:{ic:'🕵️',n:'밀정',d:'올해 적의 목표를 확인',base:110},
+ feast:{ic:'🍶',n:'연회',d:'모든 장수 충성 +10',base:180},
+ merc:{ic:'💰',n:'용병',d:'명령 없이 병력을 산다. 징병보다 비싸다',base:240},
+ sword:{ic:'🗡️',n:'보검',d:'장수 한 명 무력 +5 (영구)',base:380,pick:'gen',st:'w',rare:1},
+ book:{ic:'📜',n:'병법서',d:'장수 한 명 지력 +5 (영구)',base:380,pick:'gen',st:'z',rare:1},
+ horse:{ic:'🐎',n:'명마',d:'장수 한 명 통솔 +5 (영구)',base:380,pick:'gen',st:'t',rare:1}};
+function shopCost(S,k){ const n=(S.shopN||{})[k]||0; let c=SHOP[k].base*(1+0.35*n); if(k==='merc') c+=devOf(S)*12; return Math.round(c/10)*10; }
+function mercN(S){ return Math.round(devOf(S)*900+2500); }
+function shopRoll(S){ const com=['wall','spy','feast','merc'].sort(()=>R()-0.5); const items=com.slice(0,3); if(R()<0.35){ const r=pick(['sword','book','horse']); items[2]=r; } S.shop={t:S.t,items,bought:null}; return S.shop; }
+function shopView(S){ S.shopN=S.shopN||{}; S.bon=S.bon||{}; if(!S.shop||S.shop.t!==S.t) shopRoll(S); const F=S.fac[S.me]; return {bought:S.shop.bought,items:S.shop.items.map(k=>{ const c=shopCost(S,k); const it=SHOP[k]; return {k,ic:it.ic,n:it.n,d:k==='merc'?`병력 +${mercN(S).toLocaleString()} 즉시`:it.d,cost:c,pick:it.pick||null,ok:!S.shop.bought&&F.gold>=c}; })}; }
+function shopBuy(S,k,arg){ const v=shopView(S); if(S.shop.bought) return {ok:false,msg:'이번 해에는 이미 샀다'}; const it=v.items.find(x=>x.k===k); if(!it) return {ok:false,msg:'진열에 없다'}; const F=S.fac[S.me]; if(F.gold<it.cost) return {ok:false,msg:`금이 모자라다 (${it.cost} 필요)`};
+ let txt='';
+ if(k==='wall'){ const p=arg; if(S.prov[p]!==S.me) return {ok:false,msg:'우리 성을 골라라'}; const dv=D.PROV[p].dev; const add=Math.min(dv*2500,Math.max(0,dv*10000-S.city[p].gar)); if(add<=0) return {ok:false,msg:'더 쌓을 곳이 없다'}; S.city[p].gar+=add; txt=`${D.PROV[p].n}의 성벽을 높였다. 수비대 +${add.toLocaleString()}`; }
+ else if(k==='spy'){ S.spyT=S.t; txt='밀정이 돌아왔다.'; }
+ else if(k==='feast'){ loyAll(S,10); txt='술동이를 열었다. 장수들의 충성 +10'; }
+ else if(k==='merc'){ const n=mercN(S); F.troops+=n; txt=`용병을 샀다. 병력 +${n.toLocaleString()}`; }
+ else if(SHOP[k].pick==='gen'){ const id=arg; if(!S.gens.includes(id)) return {ok:false,msg:'우리 장수를 골라라'}; const st=SHOP[k].st; S.bon[id]=S.bon[id]||{}; if((S.bon[id][st]||0)>=10) return {ok:false,msg:'이미 충분히 받았다'}; S.bon[id][st]=(S.bon[id][st]||0)+5; bind(S); txt=`${G(id).n}에게 ${L(SHOP[k].n)} 내렸다. ${({w:'무력',z:'지력',t:'통솔'})[st]} +5`; }
+ F.gold-=it.cost; S.shopN[k]=(S.shopN[k]||0)+1; S.shop.bought=k; tele(S,'cmd','shop_'+k); return {ok:true,txt,spy:k==='spy'}; }
 /* ---------- 외교 ---------- */
 function diploP(S,f,k){ const z=bestZ(S); const ratio=power(S,f)/Math.max(1,power(S,S.me)); if(k==='yield'){ const n=myProvs(S,f).length; if(n>2||(S.fac[f].yieldT||0)>S.t) return 0; return clamp((1/Math.max(0.01,ratio)-2.8)/6-(n-1)*0.1+(z-70)/250+S.fame/700,0,0.65); } let p=0.22+(z-60)/110+S.fame/500-Math.max(0,ratio-1)*0.18; if(k==='split') p+=0.05; if(S.flags.emperor>S.t) p+=0.1; return clamp(p,0.05,0.9); }
 function diplo(S,f,k){ tele(S,'dip',[S.t,f,k]); const F=S.fac[S.me]; const cost=k==='pact'?150:k==='yield'?200:120; if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const p=diploP(S,f,k); const ok=R()<p; const E=S.fac[f];
@@ -691,6 +715,7 @@ function planThreat(S,exclude){ const mine=S.me; const cands=[];
    if(v>1.05) cands.push({att:f,pid:p,want,v}); }); });
  cands.sort((a,b)=>b.want-a.want); const b=cands[0]; if(b&&R()<clamp(b.want*0.42,0.08,0.5)) return {att:b.att,pid:b.pid}; return null; }
 function advice(S){ const z=bestZ(S); const adv=avail(S,S.me).slice().sort((a,b)=>G(b).z-G(a).z)[0]; const P=S.plan; if(!adv) return null; const nm=G(adv).n;
+ if(S.spyT===S.t){ if(!P) return {who:adv,txt:`밀정: "올해는 아무도 움직이지 않습니다."`,acc:1,safe:1}; const t2=S.plan2?` 그리고 ${I(S.fac[S.plan2.att].n)} ${D.PROV[S.plan2.pid].n} 쪽으로 샛길을 엽니다.`:''; return {who:adv,txt:`밀정: "${I(S.fac[P.att].n)} ${L(D.PROV[P.pid].n)} 칩니다.${t2}"`,acc:1,pid:P.pid,att:P.att}; }
  if(z<70) return {who:adv,txt:`${nm}: "적의 움직임은… 잘 모르겠습니다."`,acc:0};
  if(!P) return {who:adv,txt:`${nm}: "올해는 사방이 조용할 것입니다. 지금이 나아갈 때입니다."`,acc:z>=85?0.9:0.7,safe:1};
  const fn=S.fac[P.att].n, pn=D.PROV[P.pid].n;
@@ -846,7 +871,7 @@ function finish(S,k){ if(S.ended) return S.ending; S.ended=true; S.ending=k; con
  S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); const prev=META.best[S.me]; if(!prev||S.score>prev) META.best[S.me]=S.score;
  META.hall.push({f:S.me,n:D.FAC[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
  addLog(S,D.ENDINGS[k].t+'.'); return k; }
-return {tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
+return {bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
  battle,roundGo,myScheme,useScheme,duelable,duelGo,refuseChallenge,battleEnd,recruitP,captive,planThreat,advice,startTurn,world,eventFor,evView,evChoose,endTurn,checkEnd,rankList,finish,myOf,enemyOf,facColor,D};
 })();
 if(typeof module!=='undefined') module.exports=SG;
@@ -861,7 +886,7 @@ const K_META='sg_meta_v1', K_RUN='sg_run_v3';
 const load=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
 const save=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 SG.setMeta(load(K_META)||{});
-let G=load(K_RUN), tab='play', snd=load('sg_snd')!==false;
+let G=load(K_RUN), tab='play', snd=load('sg_snd')!==false; if(G&&G.S) SG.bind(G.S);
 if(G&&G.S){ G.S.evLock=1; SG.refresh(G.S); G.S.evLock=0; }
 function persist(){ save(K_META,SG.META); if(G) save(K_RUN,G); else localStorage.removeItem(K_RUN); }
 /* 소리 */
@@ -894,7 +919,6 @@ function genCv(id,scale=3,fc){ const g=SG.G(id); const col=fc||facColor(g.f)||'#
  if(g.s>=5){ px(3,11,'#ffd700'); px(8,11,'#ffd700'); }
  return cv; }
 const stars=n=>'★'.repeat(n);
-
 const J=(w,a,b)=>SG.jo(w,a,b);
 function tag(id,c,scale=3){ const d=document.createElement('div'); d.style.cssText='text-align:center;font-size:10.5px;font-weight:800;color:#4a4339;line-height:1.25'; d.appendChild(genCv(id,scale,c)); const sc=D.schemeOf(id); d.appendChild(document.createTextNode(SG.G(id).n)); if(sc){ const s=document.createElement('div'); s.style.cssText='font-size:9.5px;color:#a8581a'; s.textContent=D.SCHEME[sc.k].ic+sc.n; d.appendChild(s); } return d; }
 /* ---------- 상단 ---------- */
@@ -967,7 +991,7 @@ function rankView(){ hud.style.display='none'; const st=ON.status;
 function render(){ tabs.style.display=(G&&G.S)||tab==='rank'?'':'none'; tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
  if(tab==='gens') return drawHud(),gensView(); if(tab==='rec') return hud.style.display='none',recView(); if(tab==='rank') return rankView();
  if(!G) return hud.style.display='none',cover(); if(G.ph==='pick') return hud.style.display='none',pick();
- drawHud(); main.scrollTop=0; ({turn,aim,prep,battle,bres,event,evres,world,end,hire,diplo,march})[G.ph](G.S); }
+ drawHud(); main.scrollTop=0; ({turn,aim,prep,battle,bres,event,evres,world,end,hire,diplo,march,shopwall,shopgen})[G.ph](G.S); }
 function cover(){ const M=SG.META; main.innerHTML=`<div class="cover"><div id="cl" style="display:flex;gap:6px;margin-bottom:16px"></div><h1>삼국지<small>한 판 천하</small></h1><p>184년, 누런 두건이 하늘을 덮는다.<br>열여섯 고을, 백 명의 영웅.<br>천하를 한 깃발로 묶어라.</p><button class="btn" id="go" style="max-width:300px">출사표를 던진다</button><button class="btn ghost" id="rk" style="max-width:300px;margin-top:8px">🏆 랭킹${ON.nick?' · '+esc(ON.nick):ON.user?'':' · 구글 로그인'}</button>${M.plays?`<div class="sub" style="margin-top:14px">${M.plays}판 · 통일 ${M.unify}회 · 모은 장수 ${Object.keys(M.collected).length}/${Object.keys(D.GEN).length}</div>`:''}</div>`;
  ['guanyu','caocao','lubu','zhugeliang','sunjian'].forEach(id=>{ const c=genCv(id,4); if(id==='lubu'||id==='zhugeliang') c.classList.add('glow'); $('#cl').appendChild(c); });
  $('#go').onclick=()=>{ SFX.gong(); G={ph:'pick'}; render(); }; $('#rk').onclick=()=>{ tab='rank'; render(); }; }
@@ -991,7 +1015,8 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   <button class="cmd" data-k="hire"><span class="ic">📜</span><div><b>인재 등용</b><span>금 150 · 재야 장수</span></div></button>
   <button class="cmd" data-k="diplo"><span class="ic">🤝</span><div><b>외교</b><span>동맹·이간·항복 권고</span></div></button>
   ${SG.canSplit(S)?`<button class="cmd" data-k="split" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 편성</b><span>병력 40%로 두 번째 군단을 세운다. 이후 해마다 한 번 따로 출진</span></div></button>`:''}
-  ${a2ok?`<button class="cmd main" data-k="a2" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 출진 (명령과 별개)</b><span>${esc(D.PROV[a2.at].n)}에서 이웃 ${a2t.length}곳</span></div></button>`:''}</div>`;
+  ${a2ok?`<button class="cmd main" data-k="a2" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 출진 (명령과 별개)</b><span>${esc(D.PROV[a2.at].n)}에서 이웃 ${a2t.length}곳</span></div></button>`:''}</div>
+ ${shopCard(S)}`;
  if(a&&a.who) $('#adv').appendChild(genCv(a.who,2,facColor(S.me)));
  G.flash=null; bindMap(p=>toast(cityInfo(S,p)));
  main.querySelectorAll('.cmd').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; SFX.tap();
@@ -999,9 +1024,25 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   if(k==='a2'){ G.army=1; G.ph='aim'; return render(); }
   if(k==='march'){ G.army=0; G.ph='march'; return render(); }
   if(k==='diplo'){ G.ph='diplo'; return render(); }
+  if(k.startsWith('shop:')){ const it=SG.shopView(S).items.find(x=>x.k===k.slice(5)); if(!it) return; if(SG.shopView(S).bought) return toast('장터는 한 해에 한 번이다'); if(!it.ok) return toast(`금이 모자라다 (${it.cost} 필요)`); if(it.pick==='city'){ G.shopK=it.k; G.ph='shopwall'; return render(); } if(it.pick==='gen'){ G.shopK=it.k; G.ph='shopgen'; return render(); } return shopDone(S,SG.shopBuy(S,it.k)); }
   const r=SG.cmd(S,k); if(!r.ok) return toast(r.msg);
   if(k==='hire'){ G.hire={id:r.hire,txt:r.txt}; G.ph='hire'; persist(); return render(); }
   G.lastCmd=r.txt; runWorld(); }); }
+
+function shopCard(S){ const v=SG.shopView(S); const F=S.fac[S.me];
+ if(v.bought){ const it=SG.SHOP[v.bought]; return `<div class="card shop" style="padding:10px 14px"><div class="kick">🏪 장터 · 한 해에 하나</div><div class="sub">올해는 ${it.ic} ${esc(SG.jo(it.n,'을','를'))} 샀다. 장터는 내년에 다시 선다.</div></div>`; }
+ return `<div class="card shop" style="padding:10px 12px"><div class="kick" style="padding:0 2px">🏪 장터 · 한 해에 하나, 명령과 별개</div><div class="cmds" style="margin-top:7px">${v.items.map((x,i)=>`<button class="cmd${x.ok?'':' dim'}" data-k="shop:${x.k}"${i===2&&v.items.length===3?' style="grid-column:1/3"':''}><span class="ic">${x.ic}</span><div><b>${esc(x.n)} <em style="font-style:normal;font-weight:700;font-size:12px;color:${x.ok?'var(--gold,#b8860b)':'#c0392b'}">금 ${x.cost}</em></b><span>${esc(x.d)}</span></div></button>`).join('')}</div></div>`; }
+function shopDone(S,r){ if(!r.ok) return toast(r.msg); SFX.tap(); toast(r.txt); if(r.spy) G.adv=SG.advice(S); G.ph='turn'; persist(); render(); }
+function shopwall(S){ const mine=SG.myProvs(S); const it=SG.shopView(S).items.find(x=>x.k===G.shopK)||{cost:0};
+ main.innerHTML=`<div class="card" style="padding:10px 14px"><div class="kick">🧱 성벽 보수 · 금 ${it.cost}</div><div class="sub">파란 고리 중 성벽을 높일 곳을 골라라. 본대가 닿지 않는 접경이 가장 위험하다.</div></div><div class="mapw">${mapSvg(S,{march:mine,warn:G.adv&&G.adv.pid})}</div><div class="card sub" style="font-size:12.5px">${mine.map(p=>`${esc(D.PROV[p].n)} ${nf(S.city[p].gar)}`).join(' · ')}</div><button class="btn ghost" id="cx">돌아간다</button>`;
+ bindMap(p=>{ if(!mine.includes(p)) return toast(cityInfo(S,p)); shopDone(S,SG.shopBuy(S,G.shopK,p)); });
+ $('#cx').onclick=()=>{ G.ph='turn'; render(); }; }
+function shopgen(S){ const it=SG.SHOP[G.shopK]; const st=it.st; const nm={w:'무',z:'지',t:'통'}[st]; const cost=(SG.shopView(S).items.find(x=>x.k===G.shopK)||{}).cost;
+ const L=S.gens.slice().sort((a,b)=>SG.G(b)[st]-SG.G(a)[st]);
+ main.innerHTML=`<div class="card" style="padding:10px 14px"><div class="kick">${it.ic} ${esc(it.n)} · 금 ${cost}</div><div class="sub">누구에게 내릴까. ${nm} +5, 한 장수가 같은 능력으로 받을 수 있는 건 +10까지.</div></div><div class="card" style="padding:4px 12px">${L.map(id=>{ const g=SG.G(id), b=(S.bon[id]||{})[st]||0; return `<button class="gpick" data-id="${id}" style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left${b>=10?';opacity:.4':''}"><span class="gp" data-id="${id}"></span><b style="flex:1;font-size:15px">${esc(g.n)}</b><span style="font-size:13px">${nm} <b>${g[st]}</b>${b?` <em style="font-style:normal;color:#1f9d55">(+${b})</em>`:''}</span></button>`; }).join('')}</div><button class="btn ghost" id="cx">돌아간다</button>`;
+ main.querySelectorAll('.gp').forEach(el=>el.appendChild(genCv(el.dataset.id,2,facColor(S.me))));
+ main.querySelectorAll('.gpick').forEach(b=>b.onclick=()=>shopDone(S,SG.shopBuy(S,G.shopK,b.dataset.id)));
+ $('#cx').onclick=()=>{ G.ph='turn'; render(); }; }
 function march(S){ const k=G.army||0; const ok=SG.marchable(S,k);
  main.innerHTML=`<div class="card" style="padding:10px 14px"><div class="kick">행군 · ${k?'별동대':'본대'}</div><div class="sub">파란 고리 중 한 곳으로 옮긴다. 자기 땅을 따라 2칸까지, 이번 해 명령을 쓴다. 피로가 1 줄어든다.</div></div><div class="mapw">${mapSvg(S,{march:ok})}</div>${S.army2?`<div class="seg"><button data-a="0" class="${k?'':'on'}">🚩 본대</button><button data-a="1" class="${k?'on':''}">🏳️ 별동대</button></div>`:''}<button class="btn ghost" id="cx">돌아간다</button>`;
  bindMap(p=>{ if(!ok.includes(p)) return toast(cityInfo(S,p)); const r=SG.march(S,k,p); if(!r.ok) return toast(r.msg); SFX.drum(); G.lastCmd=r.txt; runWorld(); });
@@ -1142,7 +1183,6 @@ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; SFX.
 render(); loadOnline();
 window.__SG_UI={get G(){return G;},render};
 })();
-
 </script>
 </body>
 </html>
