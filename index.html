@@ -607,7 +607,7 @@ function newGame(me){ const S={v:3,me,t:0,fame:10,flags:{},log:[],news:[],done:{
  if(me==='ma'){ S.fac.ma.pact.dong=2; S.fac.dong.pact.ma=2; }
  refresh(S); addLog(S,`${D.FAC[me].n}, 천하를 향해 첫발을 내딛다.`); return S; }
 function refresh(S){ S.alive={}; Object.keys(S.fac).forEach(f=>{ S.fac[f].alive=Object.values(S.prov).includes(f); S.alive[f]=S.fac[f].alive; });
- S.provCount=myProvs(S).length; S.gens=S.fac[S.me].gens; if(S.provCount) fixArmies(S); if(S.post) fixPosts(S); S.maxProv=Math.max(S.maxProv||1,S.provCount); S.near={}; myProvs(S).forEach(p=>{ S.near[p]=1; NB[p].forEach(q=>S.near[q]=1); });
+ S.provCount=myProvs(S).length; S.gens=S.fac[S.me].gens; if(S.provCount) fixArmies(S); if(S.post) fixPosts(S); fixLead(S); S.maxProv=Math.max(S.maxProv||1,S.provCount); S.near={}; myProvs(S).forEach(p=>{ S.near[p]=1; NB[p].forEach(q=>S.near[q]=1); });
  const others=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]); S.big=others.sort((a,b)=>myProvs(S,b).length-myProvs(S,a).length||S.fac[b].troops-S.fac[a].troops)[0]||null;
  if(!S.evLock){ const en=others.flatMap(f=>S.fac[f].gens.filter(g=>g!==S.fac[f].lord)); S.enemyGen=en.length?pick(en):null; } }
 const year=t=>t<16?Y0+t:200+(t-16)*2;
@@ -617,6 +617,7 @@ function myProvs(S,f){ f=f||S.me; return Object.keys(S.prov).filter(p=>S.prov[p]
 function devOf(S,f){ return myProvs(S,f).reduce((a,p)=>a+D.PROV[p].dev,0); }
 function targets(S,f,k){ f=f||S.me; const s=new Set(); const from=f===S.me?[armyAt(S,k||0)].filter(Boolean):myProvs(S,f); from.forEach(p=>NB[p].forEach(q=>{ const o=S.prov[q]; if(o!==f&&!(S.fac[f].pact[o]>S.t)) s.add(q); })); return [...s]; }
 /* 본대와 별동대 — 장수는 군단에 속하고, 군단만 지도 위에 위치를 가진다 */
+function fixLead(S){ if(!S.army2||(S.a2lead&&!S.gens.includes(S.a2lead))) S.a2lead=null; }
 function armyAt(S,k){ return k===1?(S.army2&&S.army2.at):S.base; }
 function fixArmies(S){ const mine=myProvs(S); if(!mine.length) return; const best=()=>mine.slice().sort((a,b)=>S.city[b].gar-S.city[a].gar)[0];
  if(S.prov[S.base]!==S.me){ const near=mine.find(p=>NB[p].includes(S.base)); S.base=near||best(); }
@@ -627,13 +628,14 @@ function march(S,k,p){ tele(S,'cmd','march'); if(!marchable(S,k).includes(p)) re
 function canSplit(S){ return S.provCount>=((S.rank||0)>=2?5:7)&&!S.army2; }
 function formArmy2(S){ if(!canSplit(S)) return {ok:false,msg:'영토 7곳 이상에서만 별동대를 편성할 수 있다'}; const F=S.fac[S.me]; const tr=Math.round(F.troops*0.4); F.troops-=tr;
  const cand=myProvs(S).filter(p=>p!==S.base&&NB[p].some(q=>S.prov[q]!==S.me)).sort((a,b)=>reach(S,S.base,9).indexOf(b)-reach(S,S.base,9).indexOf(a)); const at=cand[0]||myProvs(S).find(p=>p!==S.base)||S.base;
- S.army2={at,tr}; const t2=team(S,S.me,1); return {ok:true,txt:`별동대 ${tr.toLocaleString()}을 ${D.PROV[at].n}에 세웠다. 지휘: ${t2.map(id=>G(id).n).join('·')||'없음'}`}; }
+ S.army2={at,tr}; S.a2lead=null; const t2a=team(S,S.me,1); S.a2lead=t2a.slice().sort((x,y)=>(G(y).w+G(y).t)-(G(x).w+G(x).t))[0]||null; const t2=team(S,S.me,1); return {ok:true,txt:`별동대 ${tr.toLocaleString()}을 ${D.PROV[at].n}에 세웠다. 지휘: ${t2.map(id=>G(id).n).join('·')||'없음'}`}; }
+function setA2Lead(S,id){ if(!S.army2) return {ok:false,msg:'별동대가 없다'}; if(!S.gens.includes(id)) return {ok:false,msg:'우리 장수가 아니다'}; if(id===S.fac[S.me].lord) return {ok:false,msg:'군주는 본대를 떠날 수 없다'}; if(S.wounded[id]>S.t) return {ok:false,msg:'부상 중이다'}; if(S.post) Object.keys(S.post).forEach(k=>{ if(S.post[k]===id){ S.post[k]=null; if(S.postAt) S.postAt[k]=null; } }); S.a2lead=id; bind(S); tele(S,'cmd','a2lead'); return {ok:true,txt:`${G(id).n}에게 별동대를 맡겼다`}; }
 function idleGens(S){ const t0=team(S,S.me,0), t1=S.army2?team(S,S.me,1):[]; return avail(S,S.me).filter(id=>!t0.includes(id)&&!t1.includes(id)); }
 function facColor(S,f){ return (S.fac[f]&&S.fac[f].c)||'#8a8578'; }
 /* ---------- 장수 ---------- */
 function avail(S,f){ const away=f===S.me?postedAway(S):null; return S.fac[f].gens.filter(id=>!(S.wounded[id]>S.t)&&!(away&&away.includes(id))); }
 function postedAway(S){ const P=S.post||{}; return ['nae','def1','def2','dok'].map(k=>P[k]).filter(Boolean); }
-function team(S,f,k){ let a=avail(S,f).slice(); if(f===S.me&&k===1){ const t0=team(S,f,0); a=a.filter(x=>!t0.includes(x)); } if(f===S.me&&k===2){ const t0=team(S,f,0), t1=S.army2?team(S,f,1):[]; a=a.filter(x=>!t0.includes(x)&&!t1.includes(x)); }
+function team(S,f,k){ let a=avail(S,f).slice(); const lead=f===S.me&&S.army2&&S.a2lead&&a.includes(S.a2lead)?S.a2lead:null; if(f===S.me&&(k===0||k===undefined)&&lead) a=a.filter(x=>x!==lead); if(f===S.me&&k===1){ const t0=team(S,f,0); a=a.filter(x=>!t0.includes(x)&&x!==lead); const out=lead?[lead]:[]; ['w','z','t'].forEach(k2=>{ if(out.length>=3) return; a.sort((x,y)=>G(y)[k2]-G(x)[k2]); const g=a.find(x=>!out.includes(x)); if(g) out.push(g); }); return out; } if(f===S.me&&k===2){ const t0=team(S,f,0), t1=S.army2?team(S,f,1):[]; a=a.filter(x=>!t0.includes(x)&&!t1.includes(x)); }
  const out=[]; ['w','z','t'].forEach(k2=>{ a.sort((x,y)=>G(y)[k2]-G(x)[k2]); const g=a.find(x=>!out.includes(x)); if(g) out.push(g); }); return out.slice(0,k===2?2:3); }
 function teamStat(ids){ const s={w:25,z:25,t:25}; ids.forEach(id=>{ const g=G(id); s.w=Math.max(s.w,g.w); s.z=Math.max(s.z,g.z); s.t=Math.max(s.t,g.t); }); return s; }
 function bestZ(S,f){ return teamStat(avail(S,f||S.me)).z; }
@@ -654,13 +656,14 @@ function defTroops(S,p){ const f=S.prov[p]; if(f===S.me){ const d=defShares(S,p)
  let field=S.fac[f].troops*fieldShare(S,f); let g=S.city[p].gar; if(f==='hj'&&S.flags.hjWeak>S.t) g*=0.7, field*=0.7; if(f==='tao'&&S.flags.taoWeak>S.t) g*=0.6, field*=0.6; if(S.flags['weak_'+f]>S.t) g*=0.6, field*=0.6; return Math.round(g+field); }
 function income(S,f){ let gold=0,tr=0,fame=0; myProvs(S,f).forEach(p=>{ const d=D.PROV[p].dev, T=D.TRAIT[p]||{}, m=S.city[p].mood; const k=0.5+m/200; gold+=d*40*k+(T.gold||0); tr+=(f===S.me?d*1300:d*1400)*k+(T.troops||0); fame+=T.fame||0; });
  if(f===S.me){ gold*=((S.rank||0)>=1?1.15:1); const n=S.post&&S.post.nae; if(n) gold*=1+Math.max(0,G(n).z-50)/250; }
- if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.15:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
+ if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.32:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
 /* ---------- 명령 ---------- */
 function draftCost(S){ return 80+devOf(S)*15; }
 function hireCost(){ return 150; }
 function tele(S,k,v){ if(!S.tele) S.tele={cmd:{},ev:[],bt:[],dip:[]}; if(k==='cmd') S.tele.cmd[v]=(S.tele.cmd[v]||0)+1; else if(S.tele[k]&&S.tele[k].length<80) S.tele[k].push(v); }
 function cmd(S,k){ tele(S,'cmd',k); const F=S.fac[S.me]; const d=devOf(S); const st=teamStat(team(S,S.me));
- if(k==='draft'){ const cost=draftCost(S); if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const bonus=myProvs(S).some(p=>(D.TRAIT[p]||{}).draft)?1.2:1; const dk=S.post&&S.post.dok; const n=Math.round((d*2000+3000)*(1+st.t/300)*bonus*(dk?1+Math.max(0,G(dk).t-50)/250:1)); const border=myProvs(S).filter(p=>NB[p].some(q=>S.prov[q]!==S.me)); const gN=Math.round(n*0.35); F.troops+=n-(border.length?gN:0); if(border.length){ const td=border.reduce((a,p)=>a+D.PROV[p].dev,0); border.forEach(p=>S.city[p].gar+=Math.round(gN*D.PROV[p].dev/td)); } myProvs(S).forEach(p=>S.city[p].mood=Math.max(0,S.city[p].mood-4)); return {ok:true,txt:`방을 붙이자 장정들이 모여들었다. 병력 +${n.toLocaleString()} (그중 일부는 접경 수비대로) · 민심 −4`,d:{troops:n,gold:-cost}}; }
+ if(k==='draft2'&&!S.army2) return {ok:false,msg:'별동대가 없다'};
+ if(k==='draft'||k==='draft2'){ const cost=draftCost(S); if(F.gold<cost) return {ok:false,msg:`금이 모자라다 (${cost} 필요)`}; F.gold-=cost; const bonus=myProvs(S).some(p=>(D.TRAIT[p]||{}).draft)?1.2:1; const dk=S.post&&S.post.dok; const n=Math.round((d*2000+3000)*(1+st.t/300)*bonus*(dk?1+Math.max(0,G(dk).t-50)/250:1)); const border=myProvs(S).filter(p=>NB[p].some(q=>S.prov[q]!==S.me)); const gN=Math.round(n*0.35); const toA2=k==='draft2'; const a2n=Math.round((n-(border.length?gN:0))*0.65); if(toA2) S.army2.tr+=a2n; else F.troops+=n-(border.length?gN:0); if(border.length){ const td=border.reduce((a,p)=>a+D.PROV[p].dev,0); border.forEach(p=>S.city[p].gar+=Math.round(gN*D.PROV[p].dev/td)); } myProvs(S).forEach(p=>S.city[p].mood=Math.max(0,S.city[p].mood-4)); return {ok:true,txt:toA2?`장정들이 ${D.PROV[S.army2.at].n}의 별동대로 향했다. 별동대 +${a2n.toLocaleString()} (먼 길에 일부가 흩어지고, 일부는 접경 수비대로) · 민심 −4`:`방을 붙이자 장정들이 모여들었다. 병력 +${n.toLocaleString()} (그중 일부는 접경 수비대로) · 민심 −4`,d:toA2?{gold:-cost}:{troops:n,gold:-cost}}; }
  if(k==='farm'){ const g=Math.round(d*50*(1+st.z/250)+60); F.gold+=g; S.fame+=3; myProvs(S).forEach(p=>{ S.city[p].mood=Math.min(100,S.city[p].mood+15); S.city[p].gar=Math.min(D.PROV[p].dev*7000,S.city[p].gar+D.PROV[p].dev*800); }); return {ok:true,txt:`둑을 쌓고 시장을 열었다. 금 +${g} · 모든 고을 민심 +15 · 수비대 보강`,d:{gold:g,fame:3}}; }
  if(k==='hire'){ if(F.gold<hireCost()) return {ok:false,msg:'금이 모자라다 (150 필요)'}; const g=draw(S); if(!g) return {ok:false,msg:'지금은 찾아올 인재가 없다'}; F.gold-=hireCost(); S.loy[g]=62; join(S,g); return {ok:true,hire:g,txt:hireLine(g),d:{gold:-hireCost()}}; }
  if(k==='split') return formArmy2(S);
@@ -701,7 +704,8 @@ function rankTick(S){ const out=[]; let nx; while((nx=nextRank(S))&&S.fame>=nx.f
 function postOpen(S,k){ const P=POSTS.find(x=>x.k===k); return P&&(S.rank||0)>=P.r; }
 function setPost(S,k,id,p){ if(!postOpen(S,k)) return {ok:false,msg:'아직 열리지 않은 보직이다'}; S.post=S.post||{}; S.postAt=S.postAt||{};
  if(id&&!S.gens.includes(id)) return {ok:false,msg:'우리 장수가 아니다'}; if(id&&id===S.fac[S.me].lord&&k!=='gun') return {ok:false,msg:'군주는 군사만 맡을 수 있다'};
- if(id) Object.keys(S.post).forEach(x=>{ if(S.post[x]===id&&x!==k){ S.post[x]=null; } });
+ if(id&&(k==='def1'||k==='def2')){ const o=k==='def1'?'def2':'def1'; if(S.post[o]&&S.post[o]!==id&&S.postAt[o]===p) return {ok:false,msg:'그 성에는 이미 수비장이 있다'}; }
+ if(id) Object.keys(S.post).forEach(x=>{ if(S.post[x]===id&&x!==k){ S.post[x]=null; } }); if(id&&id===S.a2lead) S.a2lead=null;
  if(POSTS.find(x=>x.k===k).city){ if(id&&S.prov[p]!==S.me) return {ok:false,msg:'우리 성을 골라라'}; S.postAt[k]=id?p:null; }
  S.post[k]=id||null; bind(S); tele(S,'cmd','post_'+k); return {ok:true}; }
 function fixPosts(S){ const P=S.post||{}, A=S.postAt||{}; let ch=false; Object.keys(P).forEach(k=>{ const id=P[k]; if(id&&(!S.gens.includes(id)||!postOpen(S,k))){ P[k]=null; ch=true; } if(A[k]&&S.prov[A[k]]!==S.me){ P[k]=null; A[k]=null; ch=true; } }); if(ch) bind(S); }
@@ -721,7 +725,7 @@ function attackCost(S,send,k){ const pool=k===1?(S.army2?S.army2.tr:0):S.fac[S.m
 const BEATS={charge:'trick',trick:'guard',guard:'charge'}, CTR={charge:'guard',guard:'trick',trick:'charge'};
 function battle(S,att,def,pid,side,send,k){ let aT=team(S,att), dT=team(S,def);
  let aTr; if(att===S.me){ k=k||0; send=send||0.7; aT=team(S,S.me,k); const pool=k===1?S.army2.tr:S.fac[att].troops; aTr=Math.round(pool*send); if(k===1) S.away2=aTr; else S.away=aTr; S.battleThisTurn=true; S.fac[att].gold=Math.max(0,S.fac[att].gold-attackCost(S,send,k)); } else aTr=Math.round(S.fac[att].troops*0.65);
- let contrib=null; if(def===S.me){ contrib=defShares(S,pid); dT=contrib.main>0?team(S,S.me,0):contrib.a2>0?team(S,S.me,1):team(S,S.me,2); if(!dT.length) dT=[S.fac[S.me].lord].filter(x=>S.gens.includes(x)); }
+ let contrib=null; if(def===S.me){ contrib=defShares(S,pid); dT=defTeam(S,pid,contrib); }
  const dTr=defTroops(S,pid);
  const B={att,def,pid,aT,dT,aS:teamStat(aT),dS:teamStat(dT),a0:aTr,d0:dTr,a:aTr,d:dTr,round:1,duel:null,lines:[],me:side,send,army:k||0,contrib,schemeUsed:false,enScheme:false,mods:{my:1,en:1},insight:false,challenge:null,refused:false};
  if(side==='att'){ B.mods.my*=1-Math.min(0.3,S.fatigue*0.08); }
@@ -863,7 +867,8 @@ function advice(S){ const z=bestZ(S); const adv=avail(S,S.me).slice().sort((a,b)
  if(z>=78) return {who:adv,txt:`${nm}: "${fn}의 군이 움직입니다. ${pn} 쪽이 수상합니다."`,acc:0.75,pid:P.pid,att:P.att};
  return {who:adv,txt:`${nm}: "${fn} 쪽 하늘이 어둡습니다."`,acc:0.5,att:P.att}; }
 /* ---------- 세계 ---------- */
-function autoBattle(S,att,def,pid){ const pa=power(S,att)*0.65, st=teamStat(def===S.me?team(S,S.me,2):team(S,def)); const pd=defTroops(S,pid)*(1+(st.w+st.z+st.t)/360)*1.15*cityDef(S,pid);
+function defTeam(S,pid,c){ c=c||defShares(S,pid); let t=c.main>0?team(S,S.me,0):c.a2>0?team(S,S.me,1):team(S,S.me,2); const P=S.post||{}, A=S.postAt||{}; const dg=['def1','def2'].map(k=>P[k]&&A[k]===pid&&!(S.wounded[P[k]]>S.t)?P[k]:null).find(Boolean); if(dg) t=[dg].concat(t.filter(x=>x!==dg)).slice(0,3); if(!t.length) t=[S.fac[S.me].lord].filter(x=>S.gens.includes(x)); return t; }
+function autoBattle(S,att,def,pid){ const pa=power(S,att)*0.65, st=teamStat(def===S.me?defTeam(S,pid):team(S,def)); const pd=defTroops(S,pid)*(1+(st.w+st.z+st.t)/360)*1.15*cityDef(S,pid);
  const win=pa*rr(0.75,1.25)>pd*rr(0.75,1.25); const la=Math.round(Math.min(S.fac[att].troops*0.5,pd*0.4*rr(0.7,1.1))), ld=Math.round(Math.min((def===S.me?pd:S.fac[def].troops*0.5+S.city[pid].gar),pa*0.35*rr(0.7,1.1)));
  S.fac[att].troops=Math.max(0,S.fac[att].troops-la);
  if(def===S.me){ const c=defShares(S,pid), tot=Math.max(1,c.main+c.a2+c.gar); S.city[pid].gar=Math.max(0,Math.round(S.city[pid].gar-ld*c.gar/tot)); S.fac[def].troops=Math.max(0,Math.round(S.fac[def].troops-ld*c.main/tot)); if(S.army2) S.army2.tr=Math.max(0,Math.round(S.army2.tr-ld*c.a2/tot)); }
@@ -1023,7 +1028,7 @@ function finish(S,k){ if(S.ended) return S.ending; S.ended=true; S.ending=k; con
  S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); const prev=META.best[S.me]; if(!prev||S.score>prev) META.best[S.me]=S.score;
  META.hall.push({f:S.me,n:D.FAC[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
  addLog(S,D.ENDINGS[k].t+'.'); return k; }
-return {CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
+return {setA2Lead,defTeam,CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
  battle,roundGo,myScheme,useScheme,duelable,duelGo,refuseChallenge,battleEnd,recruitP,captive,planThreat,advice,startTurn,world,eventFor,evView,evChoose,endTurn,checkEnd,rankList,finish,myOf,enemyOf,facColor,D};
 })();
 if(typeof module!=='undefined') module.exports=SG;
@@ -1162,7 +1167,7 @@ function findEv(id){ return D.EVENTS.find(e=>e.id===id)||D.REVENTS.find(e=>e.id=
 function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.targets(S,S.me,0); const a=G.adv; const a2=S.army2; const a2t=a2?SG.targets(S,S.me,1):[]; const a2ok=a2&&G.a2t!==S.t&&a2t.length;
  main.innerHTML=`${a?`<div class="card advice" style="padding:10px 13px;display:flex;gap:9px;align-items:center"><div id="adv"></div><div class="txt" style="font-size:13.5px;line-height:1.5">${esc(a.txt)}${a.acc?`<div class="sub" style="font-size:11.5px">확신 ${Math.round(a.acc*100)}%</div>`:''}</div></div>`:''}
  <div class="mapw">${mapSvg(S,{flash:G.flash,warn:a&&a.pid})}</div>${legend(S)}
- <div class="sub" style="padding:0 4px">🚩 본대 ${esc(D.PROV[S.base].n)} · ${nf(F.troops)}${a2?` · 🏳️ 별동대 ${esc(D.PROV[a2.at].n)} · ${nf(a2.tr)}`:''}</div>
+ <div class="sub" style="padding:0 4px">🚩 본대 ${esc(D.PROV[S.base].n)} · ${nf(F.troops)}${a2?` · 🏳️ 별동대 ${esc(D.PROV[a2.at].n)} · ${nf(a2.tr)}${S.a2lead?' · 대장 '+esc(SG.G(S.a2lead).n):''}`:''}</div>
  <div class="cmds">
   <button class="cmd main" data-k="attack"><span class="ic">⚔️</span><div><b>본대 출진</b><span>${tg.length?`이웃 ${tg.length}곳`:'이웃에 칠 곳 없음'}${S.fatigue?` · 피로 ${S.fatigue}`:''}</span></div></button>
   <button class="cmd" data-k="march"><span class="ic">🐎</span><div><b>행군</b><span>본대를 2칸까지 옮긴다</span></div></button>
@@ -1170,6 +1175,7 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   <button class="cmd" data-k="farm"><span class="ic">🌾</span><div><b>내정</b><span>금 + · 민심 +15 · 수비</span></div></button>
   <button class="cmd" data-k="hire"><span class="ic">📜</span><div><b>인재 등용</b><span>금 150 · 재야 장수</span></div></button>
   <button class="cmd" data-k="diplo"><span class="ic">🤝</span><div><b>외교</b><span>동맹·이간·항복 권고</span></div></button>
+  ${a2?`<button class="cmd" data-k="draft2" style="grid-column:1/3"><span class="ic">🪖</span><div><b>별동대 보충</b><span>금 ${dc} · 징병한 병력을 ${esc(D.PROV[a2.at].n)}의 별동대로 보낸다</span></div></button>`:''}
   ${SG.canSplit(S)?`<button class="cmd" data-k="split" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 편성</b><span>병력 40%로 두 번째 군단을 세운다. 이후 해마다 한 번 따로 출진</span></div></button>`:''}
   ${a2ok?`<button class="cmd main" data-k="a2" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 출진 (명령과 별개)</b><span>${esc(D.PROV[a2.at].n)}에서 이웃 ${a2t.length}곳</span></div></button>`:''}</div>
  ${shopCard(S)}`;
@@ -1338,18 +1344,19 @@ function rankCard(S){ const nx=SG.nextRank(S); const R=SG.RANKS;
  const slots=SG.POSTS.map(P=>{ const open=SG.postOpen(S,P.k); const id=S.post&&S.post[P.k]; const at=S.postAt&&S.postAt[P.k];
   if(!open) return `<div class="news" style="opacity:.5"><span style="font-weight:900;min-width:52px">${P.n}</span><span class="sub">🔒 ${esc(R[P.r].n)}에 열림</span></div>`;
   return `<div class="news" style="align-items:center"><span style="font-weight:900;min-width:52px">${P.n}</span><span class="sub" style="flex:1">${id?`<b style="color:var(--ink)">${esc(SG.G(id).n)}</b>${at?' · '+esc(D.PROV[at].n):''}`:esc(P.d)}</span><button class="btn ghost ps" data-k="${P.k}" style="width:auto;padding:5px 9px;font-size:12px">${id?'바꾸기':'맡기기'}</button></div>`; }).join('');
- return `<div class="card">${head}<div class="kick" style="margin-top:10px">보직 · 군사 말고는 출진하지 않는다</div>${slots}</div>`; }
-function postPicker(S){ const P=SG.POSTS.find(x=>x.k===PP.k); const lord=S.fac[S.me].lord; const st=P.k==='gun'||P.k==='nae'?'z':P.k==='dok'?'t':'wt';
- if(PP.id&&P.city){ const mine=SG.myProvs(S); return `<div class="card"><div class="kick">${esc(SG.G(PP.id).n)} · 어느 성을 맡길까</div>${mine.map(p=>`<button class="btn ghost pc" data-p="${p}" style="margin-top:6px;text-align:left">${esc(D.PROV[p].n)} <span class="sub">수비 ${nf(S.city[p].gar)}${p===S.base?' · 🚩본대':''}${SG.NB[p].some(q=>S.prov[q]!==S.me)?' · 접경':''}</span></button>`).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
+ const a2row=S.army2?`<div class="news" style="align-items:center"><span style="font-weight:900;min-width:52px">별동대장</span><span class="sub" style="flex:1">${S.a2lead?`<b style="color:var(--ink)">${esc(SG.G(S.a2lead).n)}</b> · `:''}${esc(D.PROV[S.army2.at].n)} · ${nf(S.army2.tr)}</span><button class="btn ghost ps" data-k="a2" style="width:auto;padding:5px 9px;font-size:12px">바꾸기</button></div>`:'';
+ return `<div class="card">${head}<div class="kick" style="margin-top:10px">보직 · 군사 말고는 출진하지 않는다</div>${a2row}${slots}</div>`; }
+function postPicker(S){ const P=PP.k==='a2'?{k:'a2',n:'별동대장',d:'별동대를 이끈다. 나머지 두 자리는 남은 장수 중 가장 강한 이가 채운다'}:SG.POSTS.find(x=>x.k===PP.k); const lord=S.fac[S.me].lord; const st=P.k==='gun'||P.k==='nae'?'z':P.k==='dok'?'t':'wt'; const taken=k2=>{ const o=k2==='def1'?'def2':'def1'; return S.post[o]&&S.postAt[o]; };
+ if(PP.id&&P.city){ const mine=SG.myProvs(S); return `<div class="card"><div class="kick">${esc(SG.G(PP.id).n)} · 어느 성을 맡길까</div>${mine.map(p=>`<button class="btn ghost pc" data-p="${p}" style="margin-top:6px;text-align:left${taken(P.k)===p&&S.post[P.k==='def1'?'def2':'def1']!==PP.id?';opacity:.4':''}">${esc(D.PROV[p].n)} <span class="sub">${taken(P.k)===p?'다른 수비장이 맡음 · ':''}수비 ${nf(S.city[p].gar)}${p===S.base?' · 🚩본대':''}${SG.NB[p].some(q=>S.prov[q]!==S.me)?' · 접경':''}</span></button>`).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
  const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[];
  const L=S.gens.filter(id=>P.k==='gun'||id!==lord).sort((a,b)=>{ const f=x=>st==='wt'?SG.G(x).w+SG.G(x).t:SG.G(x)[st]; return f(b)-f(a); });
- return `<div class="card"><div class="kick">${esc(P.n)} 맡기기</div><div class="sub" style="font-size:12.5px">${esc(P.d)}</div>${S.post[P.k]?`<button class="btn ghost pg" data-id="" style="margin-top:6px">비워 둔다</button>`:''}${L.map(id=>{ const g=SG.G(id); const cur=Object.keys(S.post||{}).find(k=>S.post[k]===id); const tag=cur?SG.POSTS.find(x=>x.k===cur).n:t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; return `<button class="pg" data-id="${id}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left"><span class="gp" data-id="${id}"></span><b style="flex:1;font-size:15px">${esc(g.n)}<small style="display:block;font-weight:600;color:var(--sub);font-size:11.5px">${tag}</small></b><span style="font-size:12.5px">무 <b>${g.w}</b> 지 <b>${g.z}</b> 통 <b>${g.t}</b></span></button>`; }).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
+ return `<div class="card"><div class="kick">${esc(P.n)} 맡기기</div><div class="sub" style="font-size:12.5px">${esc(P.d)}</div>${P.k!=='a2'&&S.post[P.k]?`<button class="btn ghost pg" data-id="" style="margin-top:6px">비워 둔다</button>`:''}${L.map(id=>{ const g=SG.G(id); const cur=Object.keys(S.post||{}).find(k=>S.post[k]===id); const tag=(id===S.a2lead?'🏳️별동대장 · ':'')+(cur?SG.POSTS.find(x=>x.k===cur).n:t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방')+(S.wounded[id]>S.t?' · 부상':''); return `<button class="pg" data-id="${id}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left"><span class="gp" data-id="${id}"></span><b style="flex:1;font-size:15px">${esc(g.n)}<small style="display:block;font-weight:600;color:var(--sub);font-size:11.5px">${tag}</small></b><span style="font-size:12.5px">무 <b>${g.w}</b> 지 <b>${g.z}</b> 통 <b>${g.t}</b></span></button>`; }).join('')}<button class="btn ghost" id="pcx" style="margin-top:8px">돌아간다</button></div>`; }
 function bindPosts(S){ main.querySelectorAll('.ps').forEach(b=>b.onclick=()=>{ PP={k:b.dataset.k}; SFX.tap(); render(); });
  main.querySelectorAll('.gp').forEach(el=>el.appendChild(genCv(el.dataset.id,2,facColor(S.me))));
- main.querySelectorAll('.pg').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; const P=SG.POSTS.find(x=>x.k===PP.k); if(id&&P.city){ PP.id=id; return render(); } const r=SG.setPost(S,PP.k,id||null); if(!r.ok) return toast(r.msg); toast(id?`${SG.G(id).n} → ${P.n}`:`${P.n} 자리를 비웠다`); PP=null; persist(); render(); });
+ main.querySelectorAll('.pg').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; if(PP.k==='a2'){ const r=SG.setA2Lead(S,id); if(!r.ok) return toast(r.msg); toast(r.txt); PP=null; persist(); return render(); } const P=SG.POSTS.find(x=>x.k===PP.k); if(id&&P.city){ PP.id=id; return render(); } const r=SG.setPost(S,PP.k,id||null); if(!r.ok) return toast(r.msg); toast(id?`${SG.G(id).n} → ${P.n}`:`${P.n} 자리를 비웠다`); PP=null; persist(); render(); });
  main.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{ const r=SG.setPost(S,PP.k,PP.id,b.dataset.p); if(!r.ok) return toast(r.msg); toast(`${SG.G(PP.id).n} → ${D.PROV[b.dataset.p].n} 수비장`); PP=null; persist(); render(); });
  const cx=$('#pcx'); if(cx) cx.onclick=()=>{ PP=null; render(); }; }
-function gline(id,S){ const g=SG.G(id); const sc=D.schemeOf(id); let role='', loy=''; if(S&&S.gens.includes(id)){ const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[]; const pk=Object.keys(S.post||{}).find(k=>S.post[k]===id); const PS=pk&&SG.POSTS.find(x=>x.k===pk); role=PS?`🎖️${PS.n}${S.postAt&&S.postAt[pk]?'('+D.PROV[S.postAt[pk]].n+')':''}`+(pk==='gun'&&t0.includes(id)?' · 🚩본대':''):t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; const l=id===S.fac[S.me].lord?100:(S.loy[id]==null?65:S.loy[id]); loy=id===S.fac[S.me].lord?'군주':`충성 <b style="color:${l<35?'var(--red)':l<55?'#e67e22':'var(--green)'}">${l}</b>`; }
+function gline(id,S){ const g=SG.G(id); const sc=D.schemeOf(id); let role='', loy=''; if(S&&S.gens.includes(id)){ const t0=SG.team(S,S.me,0), t1=S.army2?SG.team(S,S.me,1):[]; const pk=Object.keys(S.post||{}).find(k=>S.post[k]===id); const PS=pk&&SG.POSTS.find(x=>x.k===pk); role=id===S.a2lead?'🏳️별동대장':PS?`🎖️${PS.n}${S.postAt&&S.postAt[pk]?'('+D.PROV[S.postAt[pk]].n+')':''}`+(pk==='gun'&&t0.includes(id)?' · 🚩본대':''):t0.includes(id)?'🚩본대':t1.includes(id)?'🏳️별동대':'후방'; const l=id===S.fac[S.me].lord?100:(S.loy[id]==null?65:S.loy[id]); loy=id===S.fac[S.me].lord?'군주':`충성 <b style="color:${l<35?'var(--red)':l<55?'#e67e22':'var(--green)'}">${l}</b>`; }
  return `<div class="gcard"><div class="gs" data-id="${id}"></div><div class="gn">${esc(g.n)} <span class="st5">${stars(g.s)}</span><small>${role?role+' · ':''}${loy}${sc?` · <span style="color:#a8581a">${D.SCHEME[sc.k].ic} ${esc(sc.n)}</span>`:''}${S&&S.wounded[id]>S.t?' · <span style="color:var(--red)">부상</span>':''}</small></div><div class="stat3"><span>무 <b>${g.w}</b></span><span>지 <b>${g.z}</b></span><span>통 <b>${g.t}</b></span></div>${S&&S.gens.includes(id)&&id!==S.fac[S.me].lord&&(S.loy[id]==null?65:S.loy[id])<80?`<button class="btn ghost rw" data-rw="${id}" style="width:auto;padding:6px 8px;font-size:12px;margin-left:6px">포상 60</button>`:''}</div>`; }
 function recView(){ const M=SG.META; const E=D.ENDINGS;
  main.innerHTML=`<div class="card"><div class="kick">${M.plays}판의 기록</div><h2>기록</h2><div class="sub">엔딩</div>${Object.keys(E).map(k=>`<span class="chip ${M.endings[k]?'on':''}">${M.endings[k]?E[k].ic+' '+E[k].t+' ×'+M.endings[k]:'???'}</span>`).join('')}</div>
