@@ -1209,11 +1209,13 @@ function tag(id,c,scale=3){ const d=document.createElement('div'); d.style.cssTe
 function drawHud(){ const S=G&&G.S; if(!S||G.ph==='end'||G.ph==='pick'){ hud.style.display='none'; return; } hud.style.display=''; const F=S.fac[S.me]; document.documentElement.style.setProperty('--fc',facColor(S.me));
  const left=SG.TURNS-S.t; const rank=SG.rankList(S).findIndex(r=>r.f===S.me)+1;
  hud.innerHTML=`<div class="hr"><div id="hl"></div><div><div class="hn">${esc(F.n)}군</div><div class="hs">${esc(SG.rankName(S))} · 명성 ${S.fame}${S.fatigue?` · <span style="color:var(--red)">피로 ${S.fatigue}</span>`:''}${S.flags.emperor>S.t?' · 천자 보호':''}</div></div><div class="yr"><b>${SG.yr(S)}년</b><small>${left}턴 남음 · ${rank}위</small></div></div>
- <div class="res"><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>병력</i><b>${nf(F.troops)}</b></div><div class="rs"><i>금</i><b>${nf(F.gold)}</b></div><div class="rs"><i>장수</i><b>${F.gens.length}</b></div><div class="rs"><i>책사</i><b>${SG.bestZ(S)}</b></div></div>
+ <div class="res"><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>${S.army2?'🚩 본대':'병력'}</i><b>${nf(F.troops)}</b>${S.army2?`<small style="display:block;font-size:10.5px;font-weight:800;color:var(--sub);margin-top:1px">🏳️ ${nfs(S.army2.tr)}</small>`:''}</div><div class="rs"><i>금</i><b>${nf(F.gold)}</b></div><div class="rs"><i>장수</i><b>${F.gens.length}</b></div><div class="rs"><i>책사</i><b>${SG.bestZ(S)}</b></div></div>
  <div class="bar"><i style="width:${Math.round(100*S.t/SG.TURNS)}%"></i></div>`;
  $('#hl').appendChild(genCv(F.lord,2,facColor(S.me))); }
 /* ---------- 지도 ---------- */
-function mapSvg(S,o={}){ const P=D.PROV; let s=`<svg viewBox="0 0 360 342">`;
+function nfs(n){ n=Math.round(n||0); return n>=10000?(Math.round(n/1000)/10).toString().replace(/\.0$/,'')+'만':n>=1000?Math.round(n/1000)+'천':String(n); }
+function mapSvg(S,o={}){ const P=D.PROV; let s=`<svg viewBox="0 0 360 342">`; let ov='';
+ const pill=(x,y,ic,txt,col)=>{ const w=18+txt.length*6.2; const x0=Math.max(2,Math.min(358-w,x-w/2)); return `<g class="pill" style="pointer-events:none"><rect x="${x0}" y="${y-11}" width="${w}" height="15" rx="7.5" fill="#fff" stroke="${col}" stroke-width="1.4"/><text x="${x0+9}" y="${y}" style="font-size:10px;stroke:none;text-anchor:middle">${ic}</text><text x="${x0+14+txt.length*3.1}" y="${y}" style="font-size:9.5px;font-weight:900;stroke:none;fill:${col};text-anchor:middle">${txt}</text></g>`; };
  s+=`<path d="M8 300 Q60 330 150 322 T300 290 Q350 250 352 180 Q356 90 330 20" fill="none" stroke="#d8ceb4" stroke-width="16" stroke-linecap="round" opacity=".6"/>`;
  s+=`<path d="M40 170 Q120 175 190 232 T330 228" fill="none" stroke="#a9c3d6" stroke-width="5" opacity=".7"/><path d="M60 95 Q150 100 210 110 T330 120" fill="none" stroke="#c9b27a" stroke-width="4" opacity=".55"/>`;
  D.ADJ.forEach(([a,b])=>{ s+=`<line x1="${P[a].x}" y1="${P[a].y}" x2="${P[b].x}" y2="${P[b].y}" stroke="#bdb196" stroke-width="1.6"/>`; });
@@ -1225,10 +1227,11 @@ function mapSvg(S,o={}){ const P=D.PROV; let s=`<svg viewBox="0 0 360 342">`;
   if(mine) s+=`<text x="${P[p].x}" y="${P[p].y+4}" style="fill:#fff;stroke:none;font-size:12px">${S.city[p].mood<35?'!':'★'}</text>`;
   else if(tg) s+=`<text x="${P[p].x}" y="${P[p].y+4}" style="fill:#fff;stroke:none;font-size:12px">⚔</text>`;
   s+=`<text x="${P[p].x}" y="${P[p].y+29}">${P[p].n}</text>`;
-  if(S.base===p&&S.prov[p]===S.me) s+=`<text x="${P[p].x+15}" y="${P[p].y-9}" style="font-size:15px;stroke:none">🚩</text>`;
-  if(S.army2&&S.army2.at===p&&S.prov[p]===S.me) s+=`<text x="${P[p].x-26}" y="${P[p].y-9}" style="font-size:14px;stroke:none">🏳️</text>`;
+  const fc=(S.fac[S.me]&&S.fac[S.me].c)||D.FAC[S.me].c;
+  if(S.base===p&&S.prov[p]===S.me) ov+=pill(P[p].x+(S.army2&&S.army2.at===p?16:0),P[p].y-24,'🚩',nfs(S.fac[S.me].troops),fc);
+  if(S.army2&&S.army2.at===p&&S.prov[p]===S.me) ov+=pill(P[p].x-(S.base===p?24:0),P[p].y-(S.base===p?40:24),'🏳️',nfs(S.army2.tr),'#555');
   if(o.march&&o.march.includes(p)) s+=`<circle class="ring" cx="${P[p].x}" cy="${P[p].y}" r="22" fill="none" stroke="#2f6bff" stroke-width="2.4"/>`;
-  s+=`</g>`; });
+  s+=`</g>`; }); s+=ov;
  return s+'</svg>'; }
 function legend(S){ return `<div class="legend">${SG.rankList(S).slice(0,7).map(r=>`<span class="lg"${r.f===S.me?' style="outline:2px solid var(--fc)"':''}><i style="background:${facColor(r.f)}"></i>${esc(r.n)} ${r.p}${S.fac[S.me].pact[r.f]>S.t?' 🤝':''}</span>`).join('')}</div>`; }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; fx.appendChild(d); setTimeout(()=>d.remove(),2600); }
