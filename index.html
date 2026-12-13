@@ -1153,7 +1153,11 @@ function loadOnline(){ const sc=document.createElement('script'); sc.src='https:
  sc.onerror=()=>{ ON.status='off'; }; document.head.appendChild(sc); }
 async function setUser(u){ const same=ON.user&&u&&ON.user.id===u.id; ON.user=u||null; ON.status=u?'in':'out'; if(!u){ ON.nick=null; return; } if(same&&ON.nick) return;
  try{ const {data}=await ON.sb.from('sg_players').select('nickname').eq('user_id',u.id).maybeSingle(); ON.nick=data?data.nickname:null; }catch(e){}
- flushPending(); if(tab==='rank') render(); }
+ if(!ON.nick) await autoNick(u);
+ flushPending(); if(tab==='rank'||tab==='play') render(); }
+/* 로그인만 하면 바로 기록이 올라가도록 구글 이름으로 닉네임을 자동으로 만든다(나중에 바꿀 수 있다) */
+async function autoNick(u){ const m=u.user_metadata||{}; let base=String(m.full_name||m.name||'').replace(/[^0-9A-Za-z가-힣 _]/g,'').trim().slice(0,10); if(base.length<2) base='무명장수';
+ for(let i=0;i<4;i++){ const n=i===0?base:(base.slice(0,8)+Math.floor(1000+Math.random()*9000)).slice(0,12); const {error}=await ON.sb.from('sg_players').insert({user_id:u.id,nickname:n}); if(!error){ ON.nick=n; toast(`「${n}」 이름으로 랭킹에 참가한다 · 랭킹 탭에서 바꿀 수 있다`); return; } if(!/duplicate|unique/.test(error.message)) return; } }
 function login(){ if(!ON.sb) return toast('온라인 기능을 불러오는 중이다'); ON.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}); }
 async function logout(){ if(ON.sb) await ON.sb.auth.signOut(); ON.user=null; ON.nick=null; ON.status='out'; render(); }
 async function saveNick(n){ n=(n||'').trim(); if(n.length<2||n.length>12) return toast('이름은 2~12자'); const {error}=await ON.sb.from('sg_players').upsert({user_id:ON.user.id,nickname:n,updated_at:new Date().toISOString()}); if(error) return toast(/duplicate|unique/.test(error.message)?'이미 누군가 쓰는 이름이다':'저장 실패'); ON.nick=n; toast('이름을 새겼다'); flushPending(); render(); }
