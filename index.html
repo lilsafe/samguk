@@ -576,13 +576,42 @@ const PEVENTS=[
      {t:'부적을 금한다',h:'명성 +5 · 장각 충성 −20',eff:{fame:5},loy1:['zhangjiao',-20],res:'장각은 불붙은 부적을 손으로 꺼뜨렸다. 연기가 그의 눈을 가렸다.'}]}
 ];
 
-if(typeof module!=='undefined') module.exports={PEVENTS,DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
+/* 시나리오: 기본(184)은 FAC·GEN의 원래 배치를 쓴다 */
+const DEAD200='dongzhuo huaxiong lijue guosi liru xurong hejin huangfusong zhujun lushi dingyuan lubu gaoshun chengong yuanshu qiaorui jiling zhangxun taoqian caobao sunjian sunce dianwei gongsunzan zhangjiao zhangbao zhangliang guanhai heyi peiyuanshao chengyuanzhi zhangmancheng';
+const SCEN=[
+ {id:'s184',n:'184 · 황건의 난',sub:'누런 두건이 하늘을 덮는다. 열여섯 고을, 백 명의 영웅.',y0:null},
+ {id:'s200',n:'200 · 관도대전',sub:'하북의 원소가 십만을 일으켰다. 허도의 조조는 그 절반도 없다. 유비는 떠돌고, 강동의 소년은 형을 잃었다.',y0:200,
+  unlock:'통일 1번 또는 5판',need:M=>M.unify>=1||M.plays>=5,
+  own:{cao:'yanzhou xuzhou luoyang',yuan:'jizhou youzhou bingzhou qingzhou',liu:'yuzhou',sun:'jianye',biao:'xiangyang changsha',ma:'liangzhou changan',yan:'yizhou',zl:'hanzhong',xie:'jiaozhou'},
+  gens:{cao:'caocao xiahoudun xiahouyuan caoren caohong yuejin lidian xunyu guojia chengyu jiaxu xuhuang xuchu zhangliao zhangxiu chendeng hanhao',
+   yuan:'yuanshao yanliang wenchou tianfeng jushou zhanghe gaolan shenpei yuantan yuanshang xuyou',liu:'liubei guanyu zhangfei zhaoyun jianyong mizhu',
+   sun:'sunquan chengpu huanggai handang zhouyu lusu taishici zhoutai lumeng',biao:'liubiao caimao huangzu wenpin huangzhong kuailiang liuzong ganning',
+   ma:'mateng machao pangde hansui madai',yan:'liuyan yanyan zhangren huangquan fazheng zhangsong mengda',zl:'zhanglu yanpu',xie:'shixie'},
+  dead:DEAD200,lord:{sun:'sunquan'},name:{sun:'손권'},
+  troops:{cao:70000,yuan:120000,liu:20000,sun:50000,biao:55000,ma:40000,yan:38000,zl:15000,xie:14000},
+  gold:{cao:700,yuan:1200,liu:250,sun:600,biao:600,ma:300,yan:450,zl:200,xie:150},
+  fame:{cao:70,yuan:80,liu:50,sun:45,biao:40,ma:35},me:{cao:{troops:34000,gold:300},yuan:{troops:62000,gold:550},ma:{troops:26000,gold:200},sun:{troops:46000},biao:{troops:50000}},
+  playable:['cao','yuan','liu','sun','biao','ma'],diff:{cao:2,yuan:1,liu:5,sun:3,biao:3,ma:4},tag:{cao:'내가 천하를 버릴지언정',yuan:'백만의 하북',liu:'여남의 떠돌이',sun:'열아홉 살의 강동',biao:'형주는 잠들지 않는다',ma:'관중의 철기'}},
+ {id:'s208',n:'208 · 적벽대전',sub:'조조가 북방을 삼키고 형주까지 손에 넣었다. 장강 남쪽에 남은 것은 손권과, 집도 없는 유비뿐이다.',y0:208,
+  unlock:'관도대전 통일 또는 10판',need:M=>(M.scUnify&&M.scUnify.s200)||M.plays>=10,
+  own:{cao:'yanzhou xuzhou yuzhou luoyang jizhou youzhou bingzhou qingzhou xiangyang changan',liu:'changsha',sun:'jianye',ma:'liangzhou',yan:'yizhou',zl:'hanzhong',xie:'jiaozhou'},
+  gens:{cao:'caocao xiahoudun xiahouyuan caoren caohong yuejin lidian xunyu chengyu jiaxu xuhuang xuchu zhangliao zhanghe caimao wenpin kuailiang liuzong chendeng hanhao simayi',
+   liu:'liubei guanyu zhangfei zhaoyun zhugeliang jianyong mizhu huangzhong weiyan',sun:'sunquan zhouyu lusu chengpu huanggai handang zhoutai ganning lumeng lingtong luxun',
+   ma:'mateng machao pangde hansui madai',yan:'liuyan yanyan zhangren huangquan fazheng zhangsong mengda',zl:'zhanglu yanpu',xie:'shixie'},
+  dead:DEAD200+' yuanshao yanliang wenchou tianfeng jushou shenpei yuantan yuanshang gaolan guojia liubiao huangzu taishici xuyou zhangxiu',lord:{sun:'sunquan'},name:{sun:'손권'},
+  troops:{cao:150000,liu:46000,sun:90000,ma:75000,yan:52000,zl:18000,xie:15000},flags:{weak_cao:5},aiInc:{cao:0.55},me:{cao:{troops:55000,gold:400}},
+  gold:{cao:1500,liu:300,sun:700,ma:350,yan:500,zl:200,xie:150},
+  fame:{cao:120,liu:70,sun:70,ma:50,yan:40},
+  playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:3,yan:3,sun:5,ma:5},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'백만 대군, 장강 앞에 서다',ma:'서량은 아직 꺾이지 않았다',yan:'잠든 익주'}}
+];
+
+if(typeof module!=='undefined') module.exports={SCEN,PEVENTS,DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
 
 </script>
 <script>
 /* ===================== 삼국지 · 한 판 천하 v2 — 규칙 엔진 ===================== */
 const SG=(()=>{
-const D=(typeof module!=='undefined')?require('./data.js'):{PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV,TRAIT,NEW_FAC,DIFF_N,PEVENTS};
+const D=(typeof module!=='undefined')?require('./data.js'):{PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV,TRAIT,NEW_FAC,DIFF_N,PEVENTS,SCEN};
 let R=Math.random;
 function seed(s){ let a=s>>>0; R=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 const rr=(a,b)=>a+R()*(b-a), pick=a=>a[Math.floor(R()*a.length)], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -594,24 +623,32 @@ function jo(w,a,b){ const c=String(w).slice(-1).charCodeAt(0); if(c<0xAC00||c>0x
 function fill(t,m){ return String(t||'').replace(/\{([A-Z]+)\}(이\(가\)|을\(를\)|은\(는\))?/g,(all,k,p)=>{ const v=m[k]; if(v==null) return all; if(!p) return v; return p==='이(가)'?jo(v,'이','가'):p==='을(를)'?jo(v,'을','를'):jo(v,'은','는'); }); }
 const I=n=>jo(n,'이','가'), L=n=>jo(n,'을','를'), N=n=>jo(n,'은','는');
 /* 메타 */
-const META0=()=>({plays:0,unify:0,collected:{},endings:{},achv:{},hall:[],unlocked:D.START_UNLOCK.slice(),best:{}});
-let META=META0(); function setMeta(m){ META=Object.assign(META0(),m||{}); }
+const META0=()=>({plays:0,unify:0,collected:{},endings:{},achv:{},hall:[],unlocked:D.START_UNLOCK.slice(),best:{},scUnify:{},scOpen:['s184']});
+function syncUnlock(M){ const add=f=>{ if(!M.unlocked.includes(f)) M.unlocked.push(f); }; if(M.plays>=1){ add('yuan'); add('dong'); } if(M.plays>=2){ add('shu'); add('biao'); } if(M.plays>=3) add('ma'); M.scOpen=M.scOpen||['s184']; M.scUnify=M.scUnify||{}; (D.SCEN||[]).forEach(s=>{ if(s.need&&s.need(M)&&!M.scOpen.includes(s.id)) M.scOpen.push(s.id); }); }
+let META=META0(); function setMeta(m){ META=Object.assign(META0(),m||{}); syncUnlock(META); }
 /* ---------- 새 판 ---------- */
-function newGame(me){ const S={v:3,me,t:0,fame:10,flags:{},log:[],news:[],done:{},fac:{},prov:{},city:{},wild:[],wildFrom:{},everGen:{},wounded:{},dead:{},loy:{},
+function newGame(me,scId){ const SC=(D.SCEN||[]).find(x=>x.id===scId&&x.y0); const S={v:3,me,sc:SC?SC.id:'s184',y0:SC?SC.y0:null,t:0,fame:10,flags:{},log:[],news:[],done:{},fac:{},prov:{},city:{},wild:[],wildFrom:{},everGen:{},wounded:{},dead:{},loy:{},
   stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1,bon:{},shop:null,shopN:{},rank:0,post:{},postAt:{}}; GB={};
  Object.keys(D.FAC).forEach(f=>{ const F=D.FAC[f]; S.fac[f]={n:F.n,c:F.c,troops:F.troops,gold:F.gold,gens:[],lord:F.lord,alive:true,aggr:F.aggr,passive:!!F.passive,pact:{}}; F.prov.forEach(p=>S.prov[p]=f); });
  Object.keys(D.PROV).forEach(p=>S.city[p]={gar:D.PROV[p].dev*3500,mood:70});
- Object.values(D.GEN).forEach(g=>{ if(g.f) S.fac[g.f].gens.push(g.id); else S.wild.push(g.id); });
+ if(SC){ Object.keys(S.prov).forEach(p=>delete S.prov[p]); Object.entries(SC.own).forEach(([f,ps])=>ps.split(' ').forEach(p=>S.prov[p]=f)); const dead=new Set(SC.dead.split(' ')); const mem={}; Object.entries(SC.gens).forEach(([f,ids])=>ids.split(' ').forEach(id=>mem[id]=f));
+  Object.values(D.GEN).forEach(g=>{ if(dead.has(g.id)){ S.dead[g.id]=1; return; } const f=mem[g.id]; if(f) S.fac[f].gens.push(g.id); else S.wild.push(g.id); });
+  Object.entries(SC.lord||{}).forEach(([f,l])=>S.fac[f].lord=l); Object.entries(SC.name||{}).forEach(([f,n])=>S.fac[f].n=n); Object.entries(SC.troops||{}).forEach(([f,v])=>S.fac[f].troops=v); Object.entries(SC.gold||{}).forEach(([f,v])=>S.fac[f].gold=v);
+  const MO=(SC.me||{})[me]; if(MO){ if(MO.troops) S.fac[me].troops=MO.troops; if(MO.gold!=null) S.fac[me].gold=MO.gold; }
+  Object.entries(SC.flags||{}).forEach(([k,v])=>{ if(!(k==='weak_cao'&&me==='cao')) S.flags[k]=v; }); S.aiInc=SC.aiInc||null;
+  S.fame=(SC.fame||{})[me]||30; S.base=Object.keys(S.prov).find(p=>S.prov[p]===me); }
+ else Object.values(D.GEN).forEach(g=>{ if(g.f) S.fac[g.f].gens.push(g.id); else S.wild.push(g.id); });
  S.fac[me].gens.forEach(id=>{ S.everGen[id]=1; META.collected[id]=1; S.loy[id]=id===S.fac[me].lord?100:92; });
  S.fac[me].gold+=100; S.fac[me].gold+=150;
- if(me==='ma'){ S.fac.ma.pact.dong=2; S.fac.dong.pact.ma=2; }
- refresh(S); addLog(S,`${D.FAC[me].n}, 천하를 향해 첫발을 내딛다.`); return S; }
+ if(me==='ma'&&!SC){ S.fac.ma.pact.dong=2; S.fac.dong.pact.ma=2; }
+ refresh(S); addLog(S,`${S.fac[me].n}, ${SC?SC.n.split(' · ')[1]+'의 해에 ':''}천하를 향해 첫발을 내딛다.`); return S; }
 function refresh(S){ S.alive={}; Object.keys(S.fac).forEach(f=>{ S.fac[f].alive=Object.values(S.prov).includes(f); S.alive[f]=S.fac[f].alive; });
  S.provCount=myProvs(S).length; S.gens=S.fac[S.me].gens; if(S.provCount) fixArmies(S); if(S.post) fixPosts(S); fixLead(S); S.maxProv=Math.max(S.maxProv||1,S.provCount); S.near={}; myProvs(S).forEach(p=>{ S.near[p]=1; NB[p].forEach(q=>S.near[q]=1); });
  const others=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]); S.big=others.sort((a,b)=>myProvs(S,b).length-myProvs(S,a).length||S.fac[b].troops-S.fac[a].troops)[0]||null;
  if(!S.evLock){ const en=others.flatMap(f=>S.fac[f].gens.filter(g=>g!==S.fac[f].lord)); S.enemyGen=en.length?pick(en):null; } }
 const year=t=>t<16?Y0+t:200+(t-16)*2;
-function when(S){ return `${year(S.t)}년`; }
+function yr(S){ return S.y0?S.y0+S.t:year(S.t); }
+function when(S){ return `${yr(S)}년`; }
 function addLog(S,t){ S.log.push({t:S.t,y:when(S),txt:t}); }
 function myProvs(S,f){ f=f||S.me; return Object.keys(S.prov).filter(p=>S.prov[p]===f); }
 function devOf(S,f){ return myProvs(S,f).reduce((a,p)=>a+D.PROV[p].dev,0); }
@@ -656,6 +693,7 @@ function defTroops(S,p){ const f=S.prov[p]; if(f===S.me){ const d=defShares(S,p)
  let field=S.fac[f].troops*fieldShare(S,f); let g=S.city[p].gar; if(f==='hj'&&S.flags.hjWeak>S.t) g*=0.7, field*=0.7; if(f==='tao'&&S.flags.taoWeak>S.t) g*=0.6, field*=0.6; if(S.flags['weak_'+f]>S.t) g*=0.6, field*=0.6; return Math.round(g+field); }
 function income(S,f){ let gold=0,tr=0,fame=0; myProvs(S,f).forEach(p=>{ const d=D.PROV[p].dev, T=D.TRAIT[p]||{}, m=S.city[p].mood; const k=0.5+m/200; gold+=d*40*k+(T.gold||0); tr+=(f===S.me?d*1300:d*1400)*k+(T.troops||0); fame+=T.fame||0; });
  if(f===S.me){ gold*=((S.rank||0)>=1?1.15:1); const n=S.post&&S.post.nae; if(n) gold*=1+Math.max(0,G(n).z-50)/250; }
+ if(f!==S.me&&S.aiInc&&S.aiInc[f]){ tr*=S.aiInc[f]; gold*=S.aiInc[f]; }
  if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.32:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
 /* ---------- 명령 ---------- */
 function draftCost(S){ return 80+devOf(S)*15; }
@@ -668,7 +706,7 @@ function cmd(S,k){ tele(S,'cmd',k); const F=S.fac[S.me]; const d=devOf(S); const
  if(k==='hire'){ if(F.gold<hireCost()) return {ok:false,msg:'금이 모자라다 (150 필요)'}; const g=draw(S); if(!g) return {ok:false,msg:'지금은 찾아올 인재가 없다'}; F.gold-=hireCost(); S.loy[g]=62; join(S,g); return {ok:true,hire:g,txt:hireLine(g),d:{gold:-hireCost()}}; }
  if(k==='split') return formArmy2(S);
  return {ok:false}; }
-function draw(S){ const y=year(S.t); const pool=S.wild.filter(id=>G(id).y<=y&&!S.dead[id]&&!(id==='zhugeliang'&&!S.flags.sangu_no)); if(!pool.length) return null;
+function draw(S){ const y=yr(S); const pool=S.wild.filter(id=>G(id).y<=y&&!S.dead[id]&&!(id==='zhugeliang'&&!S.flags.sangu_no)); if(!pool.length) return null;
  const talent=myProvs(S).some(p=>(D.TRAIT[p]||{}).talent); const W={1:30,2:30,3:20,4:9,5:3}; const wt=id=>W[G(id).s]*(G(id).s>=4?1+S.fame/150+(talent?0.6:0):1)*(G(id).z>=85&&talent?1.5:1);
  let tot=pool.reduce((a,id)=>a+wt(id),0), x=R()*tot; for(const id of pool){ x-=wt(id); if(x<=0) return id; } return pool[0]; }
 const HIRE_LINES=['"주공의 그릇, 소문보다 크구려."','"오래 기다렸소."','"밥은 넉넉히 주시오."','"한번 믿어 보겠소."','말없이 무릎을 꿇었다.'];
@@ -909,9 +947,9 @@ function loyaltyTick(S){ const out=[]; const lord=S.fac[S.me].lord; const fameB=
   const near=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]&&!S.fac[f].passive).sort((a,b)=>power(S,b)-power(S,a))[0]; S.stat.defect++;
   if(near&&R()<0.6){ toFac(S,id,near); out.push({txt:`${I(g.n)} 밤길로 ${S.fac[near].n}에게 넘어갔다.`,f:near,big:true,mine:1}); } else { toWild(S,id,S.me); out.push({txt:`${I(g.n)} 인수를 걸어 두고 떠났다.`,big:true,mine:1}); } addLog(S,`${g.n} 이탈.`); });
  return out; }
-function pickWildFor(S,f){ const y=year(S.t); const pool=S.wild.filter(id=>G(id).y<=y&&!S.dead[id]&&id!=='zhugeliang'); if(!pool.length) return null; const back=pool.find(id=>S.wildFrom[id]===f); if(back) return back; return R()<0.5?pick(pool):null; }
+function pickWildFor(S,f){ const y=yr(S); const pool=S.wild.filter(id=>G(id).y<=y&&!S.dead[id]&&id!=='zhugeliang'); if(!pool.length) return null; const back=pool.find(id=>S.wildFrom[id]===f); if(back) return back; return R()<0.5?pick(pool):null; }
 /* ---------- 사건 ---------- */
-function eventFor(S){ const y=year(S.t); for(const e of D.EVENTS){ if(S.done[e.id]) continue; if(y<e.y||y>e.y+2) continue; if(e.cond&&!e.cond(S)) continue; return e; }
+function eventFor(S){ const y=yr(S); for(const e of D.EVENTS){ if(S.done[e.id]) continue; if(y<e.y||y>e.y+2) continue; if(e.cond&&!e.cond(S)) continue; return e; }
  if((S.rank||0)===4&&!S.flags.empAsk&&(S.fame>=190||S.provCount>=12)){ S.flags.empAsk=1; return CHENGDI; }
  if(R()<0.32&&D.PEVENTS){ const pe=D.PEVENTS.filter(e=>!S.done['p'+e.id]&&y>=e.y&&S.gens.includes(e.gen)&&!(S.wounded[e.gen]>S.t)&&(!e.cond||e.cond(S))); if(pe.length) return pick(pe); }
  if(R()<0.3){ const pool=D.REVENTS.filter(e=>(!e.cond||e.cond(S))&&!S.done['r'+e.id+Math.floor(S.t/5)]); if(!pool.length) return null; let tot=pool.reduce((a,e)=>a+e.w,0), x=R()*tot; for(const e of pool){ x-=e.w; if(x<=0) return e; } } return null; }
@@ -1015,7 +1053,7 @@ function splitDong(S){ const F=S.fac.dong; if(!F||S.flags.dong_dead) return ''; 
 function startTurn(S){ S.plan=planThreat(S); S.plan2=S.provCount>=7&&S.plan&&R()<0.5?planThreat(S,S.plan):null; return advice(S); }
 function endTurn(S){ if(!S.battleThisTurn) S.fatigue=Math.max(0,S.fatigue-1); S.battleThisTurn=false; S.away=0; S.t++;
  if(S.flags.split_at===S.t&&S.fac.dong&&S.fac.dong.lord==='dongzhuo') splitDong(S);
- if(year(S.t)===192&&S.me!=='sun'&&S.alive.sun&&S.fac.sun.lord==='sunjian'&&R()<0.5){ succeed(S,'sun','sunjian','sunce'); S.news.push({txt:'현산에서 손견이 화살에 쓰러졌다. 손책이 아비의 칼을 들었다.'}); }
+ if(yr(S)===192&&S.me!=='sun'&&S.alive.sun&&S.fac.sun.lord==='sunjian'&&R()<0.5){ succeed(S,'sun','sunjian','sunce'); S.news.push({txt:'현산에서 손견이 화살에 쓰러졌다. 손책이 아비의 칼을 들었다.'}); }
  Object.keys(S.fac).forEach(f=>{ if(f!==S.me&&S.alive[f]) lordGone(S,f); });
  refresh(S); return checkEnd(S); }
 function checkEnd(S){ if(S.provCount===0) return finish(S,'fallen'); if(S.provCount===16) return finish(S,'unify'); if(S.t>=TURNS){ const rk=rankList(S); const i=rk.findIndex(r=>r.f===S.me); return finish(S,i===0?'hegemon':i<=2?'three':'warlord'); } return null; }
@@ -1024,11 +1062,11 @@ function finish(S,k){ if(S.ended) return S.ending; S.ended=true; S.ending=k; con
  S.score=S.provCount*150+gens*20+S.fame*3+(S.rank||0)*120+(S.flags.empme?1500:0)+S.stat.duelW*50+S.stat.scheme*40+S.stat.hist*30+unifyB+({hegemon:800,three:400,warlord:100,fallen:0,unify:0}[k]);
  META.plays++; META.endings[k]=(META.endings[k]||0)+1; if(k==='unify'){ META.unify++; if(S.t<=20) META.achv.fast=1; if(!S.stat.lostProv) META.achv.noloss=1; }
  if(['guanyu','zhangfei','zhaoyun','machao','huangzhong'].every(id=>S.gens.includes(id))) META.achv.five_tigers=1; if(Object.keys(META.collected).length>=30) META.achv.collector=1;
- const before=META.unlocked.slice(); if(META.plays>=1) ['yuan','dong'].forEach(f=>{ if(!META.unlocked.includes(f)) META.unlocked.push(f); }); if(META.plays>=3&&!META.unlocked.includes('ma')) META.unlocked.push('ma');
- S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); const prev=META.best[S.me]; if(!prev||S.score>prev) META.best[S.me]=S.score;
- META.hall.push({f:S.me,n:D.FAC[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
+ if(k==='unify') META.scUnify[S.sc||'s184']=(META.scUnify[S.sc||'s184']||0)+1; const before=META.unlocked.slice(), scB=(META.scOpen||[]).slice(); syncUnlock(META);
+ S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); S.newScen=META.scOpen.filter(x=>!scB.includes(x)); const bk=(S.sc&&S.sc!=='s184'?S.sc+':':'')+S.me; const prev=META.best[bk]; if(!prev||S.score>prev) META.best[bk]=S.score;
+ META.hall.push({f:S.me,sc:S.sc,n:S.fac[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
  addLog(S,D.ENDINGS[k].t+'.'); return k; }
-return {setA2Lead,defTeam,CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
+return {yr,syncUnlock,setA2Lead,defTeam,CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
  battle,roundGo,myScheme,useScheme,duelable,duelGo,refuseChallenge,battleEnd,recruitP,captive,planThreat,advice,startTurn,world,eventFor,evView,evChoose,endTurn,checkEnd,rankList,finish,myOf,enemyOf,facColor,D};
 })();
 if(typeof module!=='undefined') module.exports=SG;
@@ -1081,7 +1119,7 @@ function tag(id,c,scale=3){ const d=document.createElement('div'); d.style.cssTe
 /* ---------- 상단 ---------- */
 function drawHud(){ const S=G&&G.S; if(!S||G.ph==='end'||G.ph==='pick'){ hud.style.display='none'; return; } hud.style.display=''; const F=S.fac[S.me]; document.documentElement.style.setProperty('--fc',facColor(S.me));
  const left=SG.TURNS-S.t; const rank=SG.rankList(S).findIndex(r=>r.f===S.me)+1;
- hud.innerHTML=`<div class="hr"><div id="hl"></div><div><div class="hn">${esc(F.n)}군</div><div class="hs">${esc(SG.rankName(S))} · 명성 ${S.fame}${S.fatigue?` · <span style="color:var(--red)">피로 ${S.fatigue}</span>`:''}${S.flags.emperor>S.t?' · 천자 보호':''}</div></div><div class="yr"><b>${SG.year(S.t)}년</b><small>${left}턴 남음 · ${rank}위</small></div></div>
+ hud.innerHTML=`<div class="hr"><div id="hl"></div><div><div class="hn">${esc(F.n)}군</div><div class="hs">${esc(SG.rankName(S))} · 명성 ${S.fame}${S.fatigue?` · <span style="color:var(--red)">피로 ${S.fatigue}</span>`:''}${S.flags.emperor>S.t?' · 천자 보호':''}</div></div><div class="yr"><b>${SG.yr(S)}년</b><small>${left}턴 남음 · ${rank}위</small></div></div>
  <div class="res"><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>병력</i><b>${nf(F.troops)}</b></div><div class="rs"><i>금</i><b>${nf(F.gold)}</b></div><div class="rs"><i>장수</i><b>${F.gens.length}</b></div><div class="rs"><i>책사</i><b>${SG.bestZ(S)}</b></div></div>
  <div class="bar"><i style="width:${Math.round(100*S.t/SG.TURNS)}%"></i></div>`;
  $('#hl').appendChild(genCv(F.lord,2,facColor(S.me))); }
@@ -1119,7 +1157,7 @@ async function setUser(u){ const same=ON.user&&u&&ON.user.id===u.id; ON.user=u||
 function login(){ if(!ON.sb) return toast('온라인 기능을 불러오는 중이다'); ON.sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}); }
 async function logout(){ if(ON.sb) await ON.sb.auth.signOut(); ON.user=null; ON.nick=null; ON.status='out'; render(); }
 async function saveNick(n){ n=(n||'').trim(); if(n.length<2||n.length>12) return toast('이름은 2~12자'); const {error}=await ON.sb.from('sg_players').upsert({user_id:ON.user.id,nickname:n,updated_at:new Date().toISOString()}); if(error) return toast(/duplicate|unique/.test(error.message)?'이미 누군가 쓰는 이름이다':'저장 실패'); ON.nick=n; toast('이름을 새겼다'); flushPending(); render(); }
-function runRow(S){ return {row:{lord:S.me,ending:S.ending,score:Math.min(30000,S.score|0),turns:S.t,provinces:S.provCount,gens:Object.keys(S.everGen).length,duel_w:S.stat.duelW,schemes:S.stat.scheme,hist:S.stat.hist,lost_prov:S.stat.lostProv,version:'v3'},log:{me:S.me,ending:S.ending,tele:S.tele,stat:S.stat,maxProv:S.maxProv,fame:S.fame,log:S.log.slice(-60)},at:Date.now()}; }
+function runRow(S){ return {row:{lord:S.me,ending:S.ending,score:Math.min(30000,S.score|0),turns:S.t,provinces:S.provCount,gens:Object.keys(S.everGen).length,duel_w:S.stat.duelW,schemes:S.stat.scheme,hist:S.stat.hist,lost_prov:S.stat.lostProv,version:'v3'+(S.sc&&S.sc!=='s184'?':'+S.sc:'')},log:{me:S.me,ending:S.ending,tele:S.tele,stat:S.stat,maxProv:S.maxProv,fame:S.fame,log:S.log.slice(-60)},at:Date.now()}; }
 /* 로그인·닉네임 전에 끝난 판은 가장 좋은 한 판을 보관했다가 나중에 올린다 */
 function pending(){ return load('sg_pending')||null; }
 function queueRun(S){ if(S.queued||S.submitted) return; S.queued=1; const r=runRow(S), p=pending(); if(!p||r.row.score>p.row.score||Date.now()-p.at>6*864e5) save('sg_pending',r); persist(); }
@@ -1157,10 +1195,18 @@ function cover(){ const M=SG.META; main.innerHTML=`<div class="cover"><div id="c
  ['guanyu','caocao','lubu','zhugeliang','sunjian'].forEach(id=>{ const c=genCv(id,4); if(id==='lubu'||id==='zhugeliang') c.classList.add('glow'); $('#cl').appendChild(c); });
  $('#go').onclick=()=>{ SFX.gong(); G={ph:'pick'}; render(); }; $('#rk').onclick=()=>{ tab='rank'; render(); }; }
 
-function pick(){ const U=SG.META.unlocked; main.innerHTML=`<div class="card"><div class="kick">184년 · 군주 선택</div><h2>누구의 깃발을 들 것인가</h2><div class="lords">${D.PLAYABLE.map(f=>{ const F=D.FAC[f], lk=!U.includes(f); const dc=['','#1f9d55','#3aa66a','#2f6bff','#e67e22','#d6453d'][F.diff]; return `<button class="lord${lk?' lock':''}" data-f="${f}"><div class="sp" data-id="${F.lord}" data-c="${F.c}"></div><div><b style="color:${F.c}">${F.n}</b><span>${lk?'🔒 '+D.UNLOCK_RULE[f]:esc(F.motto)}</span><div class="df" style="color:${dc}">${'★'.repeat(F.diff)}${'☆'.repeat(5-F.diff)} ${D.DIFF_N[F.diff]}${SG.META.best[f]?' · 최고 '+SG.META.best[f].toLocaleString():''}</div></div></button>`; }).join('')}</div></div>
- <div class="card sub">한 해에 명령 하나. 본대(🚩)는 지금 있는 성의 이웃만 칠 수 있고, 본대가 떠난 성은 수비대만 지킨다. 30턴(184~226년) 안에 열여섯 고을을 모두 차지하면 천하통일.</div>`;
+let SCP='s184';
+function pick(){ const M=SG.META, U=M.unlocked, SCs=D.SCEN||[{id:'s184'}], open=M.scOpen||['s184']; if(!open.includes(SCP)) SCP='s184'; const SC=SCs.find(x=>x.id===SCP);
+ const lords=SC.y0?SC.playable:D.PLAYABLE;
+ const tabs=SCs.length>1?`<div class="rtabs" style="margin-bottom:10px">${SCs.map(x=>{ const lk=!open.includes(x.id); return `<button class="sct${x.id===SCP?' on':''}${lk?' lock':''}" data-s="${x.id}" style="flex:1;padding:8px 4px;border-radius:10px;border:1.5px solid ${x.id===SCP?'var(--fc,#2f6bff)':'var(--line)'};background:${x.id===SCP?'#fff':'transparent'};font-weight:800;font-size:12.5px;line-height:1.3${lk?';opacity:.45':''}">${lk?'🔒 ':''}${esc(x.n.split(' · ')[0])}<br><span style="font-weight:600;font-size:11.5px">${esc(x.n.split(' · ')[1]||'황건의 난')}</span></button>`; }).join('')}</div>`:'';
+ const card=f=>{ const F=D.FAC[f]; const lk=!SC.y0&&!U.includes(f); const df=SC.y0?(SC.diff||{})[f]||3:F.diff; const dc=['','#1f9d55','#3aa66a','#2f6bff','#e67e22','#d6453d'][df]; const lord=SC.y0&&SC.lord&&SC.lord[f]||F.lord; const nm=SC.y0&&SC.name&&SC.name[f]||F.n; const bk=(SC.y0?SC.id+':':'')+f; const motto=SC.y0?(SC.tag||{})[f]||F.motto:F.motto;
+  return `<button class="lord${lk?' lock':''}" data-f="${f}"><div class="sp" data-id="${lord}" data-c="${F.c}"></div><div><b style="color:${F.c}">${esc(nm)}</b><span>${lk?'🔒 '+D.UNLOCK_RULE[f]:esc(motto)}</span><div class="df" style="color:${dc}">${'★'.repeat(df)}${'☆'.repeat(5-df)} ${D.DIFF_N[df]}${M.best[bk]?' · 최고 '+M.best[bk].toLocaleString():''}</div></div></button>`; };
+ const yrs=SC.y0?`${SC.y0}~${SC.y0+29}년`:'184~226년';
+ main.innerHTML=`<div class="card"><div class="kick">${SC.y0||184}년 · 군주 선택</div><h2>누구의 깃발을 들 것인가</h2>${tabs}${SC.y0?`<div class="sub" style="margin:-2px 0 10px">${esc(SC.sub)}</div>`:''}<div class="lords">${lords.map(card).join('')}</div></div>
+ <div class="card sub">한 해에 명령 하나. 본대(🚩)는 지금 있는 성의 이웃만 칠 수 있고, 본대가 떠난 성은 수비대만 지킨다. 30턴(${yrs}) 안에 열여섯 고을을 모두 차지하면 천하통일.${SCs.filter(x=>x.y0&&!open.includes(x.id)).map(x=>`<br>🔒 ${esc(x.n)} · ${esc(x.unlock)}`).join('')}</div>`;
  main.querySelectorAll('.sp').forEach(el=>el.appendChild(genCv(el.dataset.id,3,el.dataset.c)));
- main.querySelectorAll('.lord').forEach(b=>b.onclick=()=>{ const f=b.dataset.f; if(!U.includes(f)) return toast(D.UNLOCK_RULE[f]); SFX.drum(); const S=SG.newGame(f); G={S,ph:'turn'}; startTurn(); }); }
+ main.querySelectorAll('.sct').forEach(b=>b.onclick=()=>{ const id=b.dataset.s; if(!open.includes(id)) return toast(`${SCs.find(x=>x.id===id).n} · ${SCs.find(x=>x.id===id).unlock}`); SCP=id; SFX.tap(); pick(); });
+ main.querySelectorAll('.lord').forEach(b=>b.onclick=()=>{ const f=b.dataset.f; if(!SC.y0&&!U.includes(f)) return toast(D.UNLOCK_RULE[f]); SFX.drum(); const S=SG.newGame(f,SC.y0?SC.id:null); G={S,ph:'turn'}; startTurn(); }); }
 function startTurn(){ const S=G.S; G.adv=SG.startTurn(S); const e=SG.eventFor(S); if(e){ G.ev=e.id; G.ph='event'; } else G.ph='turn'; persist(); render(); }
 function findEv(id){ return D.EVENTS.find(e=>e.id===id)||D.REVENTS.find(e=>e.id===id)||(D.PEVENTS||[]).find(e=>e.id===id)||(id==='chengdi'?SG.CHENGDI:null); }
 /* 한 해 명령 */
@@ -1317,7 +1363,7 @@ function end(S){ const E=D.ENDINGS[S.ending]; const gens=Object.keys(S.everGen);
  main.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:46px">${E.ic}</div><h2 style="font-size:24px">${E.t}</h2><div class="txt" style="font-size:14.5px">${esc(E.d)}</div>
  <div class="res" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="rs"><i>점수</i><b>${S.score.toLocaleString()}</b></div><div class="rs"><i>영토</i><b>${S.provCount}/16</b></div><div class="rs"><i>${SG.when(S)}</i><b>${S.t}턴</b></div></div>
  <div class="sub" style="margin-top:8px">일기토 ${S.stat.duelW}승 · 계책 성공 ${S.stat.scheme} · 역사 사건 ${S.stat.hist} · 참수 ${S.stat.exec}</div>
- ${S.newUnlock&&S.newUnlock.length?`<div style="margin-top:10px">${S.newUnlock.map(f=>`<span class="chip on">새 군주 · ${D.FAC[f].n}</span>`).join('')}</div>`:''}</div>
+ ${S.newUnlock&&S.newUnlock.length?`<div style="margin-top:10px">${S.newUnlock.map(f=>`<span class="chip on">새 군주 · ${D.FAC[f].n}</span>`).join('')}</div>`:''}${S.newScen&&S.newScen.length?`<div style="margin-top:8px">${S.newScen.map(x=>`<span class="chip on">새 시나리오 · ${esc((D.SCEN.find(y=>y.id===x)||{}).n||x)}</span>`).join('')}</div>`:''}</div>
  <div class="card" style="padding:11px 14px">${S.submitted?`<b>🏆 랭킹에 올라갔다${ON.myRank?` · 오늘 ${ON.myRank}위`:''}</b>`:ON.user&&!ON.nick?'닉네임을 정하면 이 판의 점수가 랭킹에 올라간다. <button class="btn ghost" id="gr" style="margin-top:6px">닉네임 정하러 가기</button>':!ON.user&&ON.sb?'구글로 로그인하면 이 판의 점수가 랭킹에 올라간다. <button class="btn" id="gl" style="margin-top:6px">G 구글로 로그인</button>':'<span class="sub">온라인 랭킹은 공개 사이트에서 쓸 수 있다.</span>'}</div>
  <div class="card"><div class="kick">이번 판의 장수 ${gens.length}명</div><div class="grid" style="margin-top:6px" id="eg"></div></div>
  <div class="card"><div class="kick hist">정사(正史) · ${esc(S.fac[S.me].n)}전</div>${S.log.slice(-16).map(l=>`<div class="news"><span style="color:var(--sub);font-size:12px;white-space:nowrap">${esc(l.y)}</span><span>${esc(l.txt)}</span></div>`).join('')}</div>
