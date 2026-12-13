@@ -289,7 +289,7 @@ const EVENTS=[
  {id:'xuzhou_revenge',y:193,title:'아버지의 원수',cond:S=>S.me==='cao'&&S.alive.tao,text:'서주로 피신하던 아버지 조숭이 도겸의 부하에게 죽었다. 조조가 상복을 입고 칼을 뽑았다.',
   o:[{t:'서주를 피로 씻는다',h:'2년간 서주 수비 −40% · 명성 −20',eff:{fame:-20},world:'tao_weak',res:'사수가 시체로 막혔다. 천하가 조조를 두려워하기 시작했다.'},
      {t:'원한을 삼킨다',h:'명성 +10',eff:{fame:10},res:'조조는 상복을 벗지 않았다. 그러나 칼도 뽑지 않았다.'}]},
- {id:'yanzhou_raid',y:194,title:'진궁의 배신',cond:S=>S.me==='cao'&&S.provCount>=2&&!S.gens.includes('chengong'),text:'조조가 서주에 나간 사이, 진궁이 여포를 끌어들였다. 연주의 성들이 하룻밤에 깃발을 바꿨다.',
+ {id:'yanzhou_raid',y:194,title:'진궁의 배신',cond:S=>S.me==='cao'&&S.provCount>=2&&!S.gens.includes('chengong')&&!S.gens.includes('lubu')&&!S.dead.lubu,text:'조조가 서주에 나간 사이, 진궁이 여포를 끌어들였다. 연주의 성들이 하룻밤에 깃발을 바꿨다.',
   o:[{t:'회군해 여포와 싸운다',h:'일기토 · 여포',duel:'lubu',win:'복양의 불길 속에서 여포가 물러났다. 연주가 돌아왔다.',winEff:{fame:15},loseEff:{troops:-0.25}},
      {t:'성 하나를 내준다',h:'가장 약한 고을 하나를 잃는다',world:'lose_one',res:'조조는 불타는 성을 돌아보지 않았다. 다음에 갚을 빚이었다.'}]},
  {id:'xuzhou_gift',y:194,title:'서주를 맡아 주시오',cond:S=>S.me==='liu'&&S.alive.tao,text:'병든 도겸이 유비의 손을 잡았다. "서주를… 그대에게 맡기겠소." 미축이 옆에서 고개를 숙였다.',
@@ -340,7 +340,10 @@ const EVENTS=[
  {id:'li_guo',y:195,title:'이각과 곽사',cond:S=>S.alive.dong&&S.flags.dong_dead,text:'동탁이 죽자 이각과 곽사가 장안을 차지하고 서로 칼을 겨눴다. 헌제가 그 틈에 동쪽으로 달아났다.',
   o:[{t:'혼란을 틈타 장안 쪽을 노린다',h:'2년간 동탁 잔당 수비 −40%',world:'dong_weak',res:'장안의 성벽 위에서 두 무리가 서로를 쏘고 있었다.'},
      {t:'천자의 길을 연다',h:'명성 +12',eff:{fame:12},res:'헌제의 수레가 우리 땅을 지나 낙양으로 향했다. 백성들이 엎드려 울었다.'}]},
- {id:'xuzhou_lost',y:196,title:'장비의 술',cond:S=>S.me==='liu'&&S.prov.xuzhou===S.me&&S.gens.includes('zhangfei')&&S.base!=='xuzhou',text:'유비가 원술을 치러 나간 사이, 서주에 남은 장비가 술을 마셨다. 조표를 매질했다. 조표의 사위는 여포다.',
+ {id:'xuzhou_lost_b',y:196,title:'장비의 술',cond:S=>S.me==='liu'&&S.gens.includes('zhangfei')&&S.gens.includes('lubu')&&!S.dead.lubu,text:'유비가 자리를 비운 사이 장비가 술에 취해 조표를 매질했다. 조표의 사위는 지금 우리 휘하의 여포다. 여포가 방천화극을 쥐고 장비의 군막 앞에 섰다.',
+  o:[{t:'장비를 벌한다',h:'장비 충성 −15 · 여포 충성 +15',loy1:['zhangfei',-15],also2:['lubu',15],res:'장비는 곤장을 맞으며 이를 갈았다. 여포는 만족한 듯 극을 거두었다.'},
+     {t:'장비를 감싼다',h:'여포 충성 −30 · 장비 충성 +10',loy1:['lubu',-30],also2:['zhangfei',10],res:'"의형제라 이거군." 여포가 등을 돌렸다. 그 등이 유난히 차가웠다.'}]},
+ {id:'xuzhou_lost',y:196,title:'장비의 술',cond:S=>S.me==='liu'&&S.prov.xuzhou===S.me&&S.gens.includes('zhangfei')&&S.base!=='xuzhou'&&!S.gens.includes('lubu')&&!S.dead.lubu,text:'유비가 원술을 치러 나간 사이, 서주에 남은 장비가 술을 마셨다. 조표를 매질했다. 조표의 사위는 여포다.',
   o:[{t:'장비를 믿는다',h:'50% 서주를 여포에게 빼앗긴다',p:0.5,ok:{t:'장비가 술잔을 엎었다. "형님 성은 내가 지킨다!" 서주는 무사했다.'},ng:{t:'한밤, 성문이 열렸다. 여포의 기병이 서주를 삼켰다. 장비는 겨우 몸만 빠져나왔다.',world:'xuzhou_to_lubu'}},
      {t:'장비를 데려오고 성은 수비대에 맡긴다',h:'금 −150 · 안전',eff:{gold:-150},res:'장비가 투덜대며 본대에 합류했다. 서주의 성문은 굳게 닫혔다.'}]},
  {id:'wancheng',y:197,title:'완성의 밤',cond:S=>S.me==='cao'&&S.wild.includes('zhangxiu'),text:'완성의 장수가 항복했다. 그날 밤 조조는 장수의 숙모 추씨를 들였다. 가후가 장수에게 무언가 속삭였다.',
@@ -1073,7 +1076,7 @@ function evChoose(S,e,i){ evOpen(S,e); const o=e.o[i]; tele(S,'ev',[S.t,e.id,i])
  const lg=lordGone(S,S.me); if(lg) txt+=' '+lg;
  if(txt) addLog(S,fill(txt,m).slice(0,70));
  refresh(S); return {kind:'res',txt:fill(txt,m),d,...extra}; }
-function eventDuel(S,o){ let mine=o.hero&&avail(S,S.me).includes(o.hero)?o.hero:avail(S,S.me).slice().sort((a,b)=>G(b).w-G(a).w)[0]; let theirs=o.duel; if(theirs==='rival_dj'){ if(S.gens.includes('huangzhong')){ mine='huangzhong'; theirs='xiahouyuan'; } else { mine='xiahouyuan'; theirs='huangzhong'; } }
+function eventDuel(S,o){ let mine=o.hero&&avail(S,S.me).includes(o.hero)?o.hero:avail(S,S.me).slice().sort((a,b)=>G(b).w-G(a).w)[0]; let theirs=o.duel; if(theirs==='rival_dj'){ if(S.gens.includes('huangzhong')){ mine='huangzhong'; theirs='xiahouyuan'; } else { mine='xiahouyuan'; theirs='huangzhong'; } } if(theirs&&theirs!=='enemy_best'&&(S.gens.includes(theirs)||S.dead[theirs]||!D.GEN[theirs])){ const pool=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]).flatMap(f=>S.fac[f].gens).filter(g=>!S.dead[g]); theirs=pool.sort((a,b)=>G(b).w-G(a).w)[0]||theirs; }
  if(theirs==='enemy_best'||theirs==='xiahouen'||!D.GEN[theirs]||S.dead[theirs]||S.gens.includes(theirs)){ const pool=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]).flatMap(f=>S.fac[f].gens).filter(x=>!S.dead[x]); theirs=pool.sort((a,b)=>G(b).w-G(a).w)[o.duel==='xiahouen'?Math.min(3,pool.length-1):0]||'huaxiong'; }
  const r=duelRun(S,mine,theirs); if(r.win){ S.stat.duelW++; applyEff(S,o.winEff,{}); if(o.winHire&&!S.dead[theirs]&&!S.gens.includes(theirs)){ S.loy[theirs]=70; join(S,theirs); } if(o.duel==='rival_dj'){ S.dead[theirs]=1; const ow=Object.keys(S.fac).find(f=>S.fac[f].gens.includes(theirs)); removeGen(S,theirs); if(ow) lordGone(S,ow); } addLog(S,`${G(mine).n}, 일기토에서 ${L(G(theirs).n)} 꺾다.`); if(theirs==='lubu') META.achv.duel_lubu=1; if(theirs==='huaxiong'){ S.dead.huaxiong=1; removeGen(S,'huaxiong'); } }
  else { S.stat.duelL++; applyEff(S,o.loseEff,{}); S.wounded[mine]=S.t+2; }
@@ -1108,7 +1111,7 @@ function worldEv(S,k){ const F=S.fac; let msg='';
  if(k==='dong_weak'&&S.alive.dong) S.flags.weak_dong=S.t+2;
  if(k==='lb_weak'&&S.alive.lb){ S.flags.weak_lb=S.t+2; F.lb.troops=Math.round(F.lb.troops*0.7); }
  if(k==='lb_fall'&&S.alive.lb){ const to=strongestNear('lb'); const p=myProvs(S,'lb')[0]; if(to&&p&&to!==S.me){ S.prov[p]=to; refresh(S); if(!S.alive.lb){ ['lubu','gaoshun','chengong'].forEach(id=>{ if(F.lb.gens.includes(id)){ S.dead[id]=1; removeGen(S,id); } }); if(F.lb.gens.includes('zhangliao')) toFac(S,'zhangliao',to); } msg=`백문루에서 여포의 목이 떨어졌다.`; } }
- if(k==='xuzhou_to_lubu'){ if(S.prov.xuzhou===S.me&&S.provCount>1){ if(S.alive.lb){ S.prov.xuzhou='lb'; } else { const gens=['lubu','zhangliao','gaoshun','chengong'].filter(g=>!S.dead[g]&&(S.wild.includes(g)||Object.values(F).some(X=>X.gens.includes(g)))); newFac(S,'lb','lubu',gens.length?gens:['lubu'],22000,'xuzhou'); } S.stat.lostProv++; S.city.xuzhou.gar=6000; } }
+ if(k==='xuzhou_to_lubu'){ if(S.prov.xuzhou===S.me&&S.provCount>1&&!S.gens.includes('lubu')){ if(S.alive.lb){ S.prov.xuzhou='lb'; } else { const gens=['lubu','zhangliao','gaoshun','chengong'].filter(g=>!S.dead[g]&&!S.gens.includes(g)&&(S.wild.includes(g)||Object.values(F).some(X=>X.gens.includes(g)))); newFac(S,'lb','lubu',gens.length?gens:['lubu'],22000,'xuzhou'); } S.stat.lostProv++; S.city.xuzhou.gar=6000; } }
  if(k==='shu_collapse'&&S.alive.shu){ F.shu.troops=Math.round(F.shu.troops*0.4); S.flags.weak_shu=S.t+2; }
  if(k==='shu_give'&&S.alive.shu){ const p=myProvs(S,'shu').find(q=>S.near[q]); if(p){ S.prov[p]=S.me; S.city[p].mood=40; refresh(S); } else F.shu.troops=Math.round(F.shu.troops*0.4); }
  if(k==='shu_yield'&&S.alive.yuan){ F.yuan.pact[S.me]=S.t+4; F[S.me].pact.yuan=S.t+4; }
