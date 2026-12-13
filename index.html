@@ -660,7 +660,7 @@ function fixArmies(S){ const mine=myProvs(S); if(!mine.length) return; const bes
  if(S.prov[S.base]!==S.me){ const near=mine.find(p=>NB[p].includes(S.base)); S.base=near||best(); }
  if(S.army2&&S.prov[S.army2.at]!==S.me){ const near=mine.find(p=>NB[p].includes(S.army2.at)); S.army2.at=near||best(); } }
 function reach(S,from,steps){ const seen={[from]:0}, q=[from]; while(q.length){ const p=q.shift(); if(seen[p]>=steps) continue; NB[p].forEach(n=>{ if(S.prov[n]===S.me&&seen[n]===undefined){ seen[n]=seen[p]+1; q.push(n); } }); } delete seen[from]; return Object.keys(seen); }
-function marchable(S,k){ const at=armyAt(S,k||0); return at?reach(S,at,2):[]; }
+function marchable(S,k){ const at=armyAt(S,k||0); return at?reach(S,at,k===1?1:2):[]; }
 function march(S,k,p){ tele(S,'cmd','march'); if(!marchable(S,k).includes(p)) return {ok:false,msg:'그곳까지는 한 해에 갈 수 없다'}; if(k===1) S.army2.at=p; else S.base=p; S.fatigue=Math.max(0,S.fatigue-1); return {ok:true,txt:`${k===1?'별동대':'본대'}가 ${D.PROV[p].n}로 행군했다.`}; }
 function canSplit(S){ return S.provCount>=((S.rank||0)>=2?5:7)&&!S.army2; }
 function formArmy2(S){ if(!canSplit(S)) return {ok:false,msg:'영토 7곳 이상에서만 별동대를 편성할 수 있다'}; const F=S.fac[S.me]; const tr=Math.round(F.troops*0.4); F.troops-=tr;
@@ -697,7 +697,7 @@ function upkeepOf(S){ return Math.round(Math.max(0,S.fac[S.me].troops-supCap(S))
 function income(S,f){ let gold=0,tr=0,fame=0; myProvs(S,f).forEach(p=>{ const d=D.PROV[p].dev, T=D.TRAIT[p]||{}, m=S.city[p].mood; const k=0.5+m/200; gold+=d*40*k+(T.gold||0); tr+=(f===S.me?d*1300:d*1400)*k+(T.troops||0); fame+=T.fame||0; });
  if(f===S.me){ gold*=((S.rank||0)>=1?1.15:1); const n=S.post&&S.post.nae; if(n) gold*=1+Math.max(0,G(n).z-50)/250; }
  if(f!==S.me&&S.aiInc&&S.aiInc[f]){ tr*=S.aiInc[f]; gold*=S.aiInc[f]; }
- if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.32:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
+ if(f!==S.me){ tr+=1200; const coal=S.provCount>=7&&!S.fac[f].passive?1+(S.provCount-6)*0.38:1; tr*=coal; } return {gold:Math.round(gold),troops:Math.round(tr),fame}; }
 /* ---------- 명령 ---------- */
 function draftCost(S){ return 80+devOf(S)*15; }
 function hireCost(){ return 150; }
@@ -721,9 +721,9 @@ const SHOP={
  spy:{ic:'🕵️',n:'밀정',d:'올해 적의 목표를 확인',base:110},
  feast:{ic:'🍶',n:'연회',d:'모든 장수 충성 +10',base:180},
  merc:{ic:'💰',n:'용병',d:'명령 없이 병력을 산다. 징병보다 비싸다',base:240},
- sword:{ic:'🗡️',n:'보검',d:'장수 한 명 무력 +5 (영구)',base:380,pick:'gen',st:'w',rare:1},
- book:{ic:'📜',n:'병법서',d:'장수 한 명 지력 +5 (영구)',base:380,pick:'gen',st:'z',rare:1},
- horse:{ic:'🐎',n:'명마',d:'장수 한 명 통솔 +5 (영구)',base:380,pick:'gen',st:'t',rare:1}};
+ sword:{ic:'🗡️',n:'보검',d:'장수 무력 영구 +5',base:380,pick:'gen',st:'w',rare:1},
+ book:{ic:'📜',n:'병법서',d:'장수 지력 영구 +5',base:380,pick:'gen',st:'z',rare:1},
+ horse:{ic:'🐎',n:'명마',d:'장수 통솔 영구 +5',base:380,pick:'gen',st:'t',rare:1}};
 function shopCost(S,k){ const n=(S.shopN||{})[k]||0; let c=SHOP[k].base*(1+0.35*n); if(k==='merc') c+=devOf(S)*12; return Math.round(c/10)*10; }
 function mercN(S){ return Math.round(devOf(S)*900+2500); }
 function shopRoll(S){ const com=['wall','spy','feast','merc'].sort(()=>R()-0.5); const nI=(S.rank||0)>=1?4:3; const items=com.slice(0,nI); if(R()<0.35){ const r=pick(['sword','book','horse']); items[nI-1]=r; } S.shop={t:S.t,items,bought:null}; return S.shop; }
@@ -1217,7 +1217,7 @@ function pick(){ const M=SG.META, U=M.unlocked, SCs=D.SCEN||[{id:'s184'}], open=
 function startTurn(){ const S=G.S; G.adv=SG.startTurn(S); const e=SG.eventFor(S); if(e){ G.ev=e.id; G.ph='event'; } else G.ph='turn'; persist(); render(); }
 function findEv(id){ return D.EVENTS.find(e=>e.id===id)||D.REVENTS.find(e=>e.id===id)||(D.PEVENTS||[]).find(e=>e.id===id)||(id==='chengdi'?SG.CHENGDI:null); }
 /* 한 해 명령 */
-function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.targets(S,S.me,0); const a=G.adv; const a2=S.army2; const a2t=a2?SG.targets(S,S.me,1):[]; const a2ok=a2&&G.a2t!==S.t&&a2t.length;
+function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.targets(S,S.me,0); const a=G.adv; const a2=S.army2; const a2t=a2?SG.targets(S,S.me,1):[]; const a2free=a2&&G.a2t!==S.t; const a2ok=a2free&&a2t.length; const a2mv=a2free&&SG.marchable(S,1).length;
  main.innerHTML=`${a?`<div class="card advice" style="padding:10px 13px;display:flex;gap:9px;align-items:center"><div id="adv"></div><div class="txt" style="font-size:13.5px;line-height:1.5">${esc(a.txt)}${a.acc?`<div class="sub" style="font-size:11.5px">확신 ${Math.round(a.acc*100)}%</div>`:''}</div></div>`:''}
  <div class="mapw">${mapSvg(S,{flash:G.flash,warn:a&&a.pid})}</div>${legend(S)}
  <div class="sub" style="padding:0 4px">🚩 본대 ${esc(D.PROV[S.base].n)} · ${nf(F.troops)}${a2?` · 🏳️ 별동대 ${esc(D.PROV[a2.at].n)} · ${nf(a2.tr)}${S.a2lead?' · 대장 '+esc(SG.G(S.a2lead).n):''}`:''}</div>
@@ -1231,14 +1231,18 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   <button class="cmd" data-k="diplo"><span class="ic">🤝</span><div><b>외교</b><span>동맹·이간·항복 권고</span></div></button>
   ${a2?`<button class="cmd" data-k="draft2" style="grid-column:1/3"><span class="ic">🪖</span><div><b>별동대 보충</b><span>금 ${dc} · 징병한 병력을 ${esc(D.PROV[a2.at].n)}의 별동대로 보낸다</span></div></button>`:''}
   ${SG.canSplit(S)?`<button class="cmd" data-k="split" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 편성</b><span>병력 40%로 두 번째 군단을 세운다. 이후 해마다 한 번 따로 출진</span></div></button>`:''}
-  ${a2ok?`<button class="cmd main" data-k="a2" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 출진 (명령과 별개)</b><span>${esc(D.PROV[a2.at].n)}에서 이웃 ${a2t.length}곳</span></div></button>`:''}</div>
+  ${a2ok||a2mv?`<div style="grid-column:1/3;font-size:11.5px;color:var(--sub);padding:4px 2px 0">🏳️ 별동대 · ${esc(D.PROV[a2.at].n)} · 명령과 별개로 한 해에 출진이나 행군 하나</div>`:''}
+  ${a2ok?`<button class="cmd main" data-k="a2"${a2mv?'':' style="grid-column:1/3"'}><span class="ic">🏳️</span><div><b>별동대 출진</b><span>이웃 ${a2t.length}곳</span></div></button>`:''}
+  ${a2mv?`<button class="cmd" data-k="a2mv"${a2ok?'':' style="grid-column:1/3"'}><span class="ic">🐎</span><div><b>별동대 행군</b><span>이웃한 우리 땅으로 1칸</span></div></button>`:''}
+  ${a2&&G.a2t===S.t?`<div style="grid-column:1/3;font-size:11.5px;color:var(--sub);padding:4px 2px 0">🏳️ 별동대는 올해 이미 움직였다</div>`:''}</div>
  ${shopCard(S)}`;
  if(a&&a.who) $('#adv').appendChild(genCv(a.who,2,facColor(S.me)));
  G.flash=null; bindMap(p=>toast(cityInfo(S,p)));
  main.querySelectorAll('.cmd').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; SFX.tap();
   if(k==='attack'){ if(!tg.length) return toast('본대 이웃에 칠 곳이 없다. 행군으로 본대를 옮겨라'); G.army=0; G.ph='aim'; return render(); }
   if(k==='a2'){ G.army=1; G.ph='aim'; return render(); }
-  if(k==='march'){ G.army=0; G.ph='march'; return render(); }
+  if(k==='march'){ G.army=0; G.a2mv=false; G.ph='march'; return render(); }
+  if(k==='a2mv'){ G.army=1; G.a2mv=true; G.ph='march'; return render(); }
   if(k==='diplo'){ G.ph='diplo'; return render(); }
   if(k.startsWith('shop:')){ const it=SG.shopView(S).items.find(x=>x.k===k.slice(5)); if(!it) return; if(SG.shopView(S).bought) return toast('장터는 한 해에 한 번이다'); if(!it.ok) return toast(`금이 모자라다 (${it.cost} 필요)`); if(it.pick==='city'){ G.shopK=it.k; G.ph='shopwall'; return render(); } if(it.pick==='gen'){ G.shopK=it.k; G.ph='shopgen'; return render(); } return shopDone(S,SG.shopBuy(S,it.k)); }
   const r=SG.cmd(S,k); if(!r.ok) return toast(r.msg);
@@ -1260,9 +1264,8 @@ function shopgen(S){ const it=SG.SHOP[G.shopK]; const st=it.st; const nm={w:'무
  main.querySelectorAll('.gpick').forEach(b=>b.onclick=()=>shopDone(S,SG.shopBuy(S,G.shopK,b.dataset.id)));
  $('#cx').onclick=()=>{ G.ph='turn'; render(); }; }
 function march(S){ const k=G.army||0; const ok=SG.marchable(S,k);
- main.innerHTML=`<div class="card" style="padding:10px 14px"><div class="kick">행군 · ${k?'별동대':'본대'}</div><div class="sub">파란 고리 중 한 곳으로 옮긴다. 자기 땅을 따라 2칸까지, 이번 해 명령을 쓴다. 피로가 1 줄어든다.</div></div><div class="mapw">${mapSvg(S,{march:ok})}</div>${S.army2?`<div class="seg"><button data-a="0" class="${k?'':'on'}">🚩 본대</button><button data-a="1" class="${k?'on':''}">🏳️ 별동대</button></div>`:''}<button class="btn ghost" id="cx">돌아간다</button>`;
- bindMap(p=>{ if(!ok.includes(p)) return toast(cityInfo(S,p)); const r=SG.march(S,k,p); if(!r.ok) return toast(r.msg); SFX.drum(); G.lastCmd=r.txt; runWorld(); });
- main.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ G.army=+b.dataset.a; render(); });
+ main.innerHTML=`<div class="card" style="padding:10px 14px"><div class="kick">행군 · ${k?'🏳️ 별동대':'🚩 본대'}</div><div class="sub">${k?'파란 고리 중 한 곳으로 옮긴다. 이웃한 우리 땅으로 1칸. 명령은 쓰지 않지만, 올해 별동대는 출진하지 못한다.':'파란 고리 중 한 곳으로 옮긴다. 자기 땅을 따라 2칸까지, 이번 해 명령을 쓴다. 피로가 1 줄어든다.'}</div></div><div class="mapw">${mapSvg(S,{march:ok})}</div><button class="btn ghost" id="cx">돌아간다</button>`;
+ bindMap(p=>{ if(!ok.includes(p)) return toast(cityInfo(S,p)); const r=SG.march(S,k,p); if(!r.ok) return toast(r.msg); SFX.drum(); if(k===1){ G.a2t=S.t; G.army=0; G.ph='turn'; toast(r.txt); persist(); return render(); } G.lastCmd=r.txt; runWorld(); });
  $('#cx').onclick=()=>{ G.ph='turn'; render(); }; }
 function bindMap(fn){ main.querySelectorAll('.pv').forEach(g=>g.onclick=()=>fn(g.dataset.p)); }
 function diplo(S){ const fs=Object.keys(S.fac).filter(f=>f!==S.me&&S.alive[f]&&!S.fac[f].passive).sort((a,b)=>SG.myProvs(S,b).length-SG.myProvs(S,a).length);
