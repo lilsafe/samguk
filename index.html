@@ -1309,11 +1309,11 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   <button class="cmd" data-k="farm"><span class="ic">🌾</span><div><b>내정</b><span>금 + · 민심 +15 · 수비</span></div></button>
   <button class="cmd" data-k="hire"><span class="ic">📜</span><div><b>인재 등용</b><span>금 150 · 재야 장수</span></div></button>
   <button class="cmd" data-k="diplo"><span class="ic">🤝</span><div><b>외교</b><span>동맹·이간·항복 권고</span></div></button>
-  ${a2?`<button class="cmd" data-k="draft2" style="grid-column:1/3"><span class="ic">🪖</span><div><b>별동대 보충</b><span>금 ${dc} · 징병한 병력을 ${esc(D.PROV[a2.at].n)}의 별동대로 보낸다</span></div></button>`:''}
-  ${SG.canSplit(S)?`<button class="cmd" data-k="split" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 편성</b><span>병력 40%로 두 번째 군단을 세운다. 이후 해마다 한 번 따로 출진</span></div></button>`:''}
-  ${a2ok||a2mv?`<div style="grid-column:1/3;font-size:11.5px;color:var(--sub);padding:4px 2px 0">🏳️ 별동대 · ${esc(D.PROV[a2.at].n)} · 명령과 별개로 한 해에 출진이나 행군 하나</div>`:''}
+  ${SG.canSplit(S)?`<button class="cmd" data-k="split" style="grid-column:1/3"><span class="ic">🏳️</span><div><b>별동대 편성 · 명령과 별개</b><span>본대 병력 40%로 두 번째 군단을 세운다</span></div></button>`:''}
+  ${a2free?`<div style="grid-column:1/3;font-size:11.5px;color:var(--sub);padding:4px 2px 0">🏳️ 별동대 · ${esc(D.PROV[a2.at].n)} · 명령과 별개로 한 해에 출진·행군·보충 중 하나</div>`:''}
   ${a2ok?`<button class="cmd main" data-k="a2"${a2mv?'':' style="grid-column:1/3"'}><span class="ic">🏳️</span><div><b>별동대 출진</b><span>이웃 ${a2t.length}곳</span></div></button>`:''}
   ${a2mv?`<button class="cmd" data-k="a2mv"${a2ok?'':' style="grid-column:1/3"'}><span class="ic">🐎</span><div><b>별동대 행군</b><span>이웃한 우리 땅으로 1칸</span></div></button>`:''}
+  ${a2free?`<button class="cmd" data-k="draft2" style="grid-column:1/3"><span class="ic">🪖</span><div><b>별동대 보충</b><span>금 ${dc} · 징병한 병력을 별동대로 보낸다</span></div></button>`:''}
   ${a2&&G.a2t===S.t?`<div style="grid-column:1/3;font-size:11.5px;color:var(--sub);padding:4px 2px 0">🏳️ 별동대는 올해 이미 움직였다</div>`:''}</div>
  ${shopCard(S)}`;
  if(a&&a.who) $('#adv').appendChild(genCv(a.who,2,facColor(S.me)));
@@ -1325,7 +1325,9 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
   if(k==='a2mv'){ G.army=1; G.a2mv=true; G.ph='march'; return render(); }
   if(k==='diplo'){ G.ph='diplo'; return render(); }
   if(k.startsWith('shop:')){ const it=SG.shopView(S).items.find(x=>x.k===k.slice(5)); if(!it) return; if(SG.shopView(S).bought) return toast('장터는 한 해에 한 번이다'); if(!it.ok) return toast(`금이 모자라다 (${it.cost} 필요)`); if(it.pick==='city'){ G.shopK=it.k; G.ph='shopwall'; return render(); } if(it.pick==='gen'){ G.shopK=it.k; G.ph='shopgen'; return render(); } return shopDone(S,SG.shopBuy(S,it.k)); }
+  if((k==='split'||k==='draft2')&&G.a2t===S.t&&k==='draft2') return toast('별동대는 올해 이미 움직였다');
   const r=SG.cmd(S,k); if(!r.ok) return toast(r.msg);
+  if(k==='split'||k==='draft2'){ G.a2t=S.t; SFX.drum(); toast(r.txt); persist(); return render(); }
   if(k==='hire'){ G.hire={id:r.hire,txt:r.txt}; G.ph='hire'; persist(); return render(); }
   G.lastCmd=r.txt; runWorld(); }); }
 
@@ -1390,7 +1392,7 @@ function battle(S){ const B=S.battle; const me=SG.myOf(B), en=SG.enemyOf(B); con
  ${B.round===1&&ratio>1.6?`<button class="btn ghost" id="qk" style="margin-top:8px">⏩ 빠른 결판 — 전력 차가 크다</button>`:''}`}</div>`;
  B.aT.forEach(id=>$(me.tr==='a'?'#mg':'#eg').appendChild(tag(id,facColor(B.att)))); B.dT.forEach(id=>$(me.tr==='a'?'#eg':'#mg').appendChild(tag(id,facColor(B.def))));
  if(rl){ requestAnimationFrame(()=>{ $('#mb').style.width=Math.round(100*mNow/m0)+'%'; $('#eb').style.width=Math.round(100*eNow/e0)+'%'; }); }
- const finish=r=>{ setTimeout(()=>{ const out=SG.battleEnd(S,r.win); G.out=out; G.ph='bres'; G.rl=null; G.bmsg=null; (r.win?SFX.big:SFX.lose)(); persist(); render(); },700); };
+ const finish=r=>{ setTimeout(()=>{ if(!S.battle) return; const out=SG.battleEnd(S,r.win); G.out=out; G.ph='bres'; G.rl=null; G.bmsg=null; (r.win?SFX.big:SFX.lose)(); persist(); render(); },700); };
  main.querySelectorAll('.tk[data-k]').forEach(b=>b.onclick=()=>{ SFX.clash(); const mp=B[me.tr], ep=B[en.tr]; const r=SG.roundGo(S,b.dataset.k); $('#bc').classList.add('shake'); r.mPrev=mp; r.ePrev=ep; G.rl=r; G.bmsg=null; persist(); render(); if(r.end) finish(r); });
  main.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{ const x=SG.useScheme(S,b.dataset.sc); (x&&x.ok?SFX.fire:SFX.lose)(); G.bmsg=x&&x.txt; persist(); render(); });
  if($('#du')) $('#du').onclick=()=>{ SFX.gong(); const r=SG.duelGo(S); persist(); if(r.refused){ G.bmsg=r.txt; return render(); } duelShow(r,()=>render()); };
