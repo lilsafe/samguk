@@ -1592,7 +1592,7 @@ function setView(){ hud.style.display='none'; const u=ON.user;
   ${BIZ.mail?`<a class="srow" href="mailto:${BIZ.mail}"><span>문의</span><b>${BIZ.mail}</b></a>`:''}
   <a class="srow" href="https://www.threads.com/@mintaki.games" target="_blank" rel="noopener"><span>소식</span><b>스레드 @mintaki.games</b></a>
   <div class="srow"><span>버전</span><b>${BIZ.ver}</b></div>
-  <div class="biz">${BIZ.n} · 대표 ${BIZ.ceo} · 사업자등록번호 ${BIZ.no}<br>${BIZ.addr}${BIZ.mail?' · '+BIZ.mail:''}<br>© 2026 MINTAKI GAMES</div></div>`;
+  <div class="biz">${BIZ.mail?BIZ.mail+'<br>':''}© 2026 MINTAKI GAMES</div></div>`;
  const q=id=>main.querySelector(id);
  q('#ssn').onclick=()=>{ snd=!snd; save('sg_snd',snd); setView(); };
  if(q('#sli')) q('#sli').onclick=()=>login('set');
