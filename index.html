@@ -4,6 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>삼국지 · 한 판 천하</title>
+<meta name="description" content="30턴 안에 열여섯 고을을 한 깃발로. 브라우저에서 바로 하는 삼국지 전략 게임 · 일간/주간 랭킹">
+<meta name="theme-color" content="#961c1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한판천하">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lilsafe.github.io/samguk/">
+<meta property="og:title" content="삼국지 · 한 판 천하">
+<meta property="og:description" content="30턴 안에 열여섯 고을을 한 깃발로. 설치 없이 바로, 랭킹 도전.">
+<meta property="og:image" content="https://lilsafe.github.io/samguk/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lilsafe.github.io/samguk/og.png">
 <style>
 :root{--bg:#f3f1ea;--card:#fffdf8;--ink:#1d1a16;--sub:#776f62;--line:#e6dfd0;--acc:#2f6bff;--red:#d6453d;--gold:#d9a21b;--green:#1f9d55;--fc:#2f6bff}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -137,6 +154,8 @@ h2{font-size:19px;font-weight:900;margin:3px 0 7px;line-height:1.35}
 .seg button.on{border-color:var(--fc);color:var(--fc);background:color-mix(in srgb,var(--fc) 7%,#fff)}
 .advice{border-left:4px solid #a8581a}
 #main>*{flex:none}
+.inst{max-width:300px;margin:12px auto 0;padding:11px 13px;border:1.5px dashed var(--line);border-radius:12px;text-align:left;font-size:13px;line-height:1.45}.inst b{display:block;font-size:13.5px;margin-bottom:2px}.inst span{display:block;color:var(--sub)}.inst .btn{margin-top:8px}
+.iosg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:99}.iosc{background:var(--card);width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom))}.iosc>b{font-size:17px}.iosc ol{margin:12px 0 14px 20px;line-height:1.9;font-size:14.5px}
 </style>
 </head>
 <body>
@@ -1289,9 +1308,25 @@ function render(){ tabs.style.display=(G&&G.S)||tab==='rank'?'':'none'; tabs.que
  if(tab==='gens') return drawHud(),gensView(); if(tab==='rec') return hud.style.display='none',recView(); if(tab==='rank') return rankView();
  if(!G) return hud.style.display='none',cover(); if(G.ph==='pick') return hud.style.display='none',pick();
  drawHud(); main.scrollTop=0; ({turn,aim,prep,battle,bres,event,evres,world,end,hire,diplo,march,shopwall,shopgen})[G.ph](G.S); }
-function cover(){ const M=SG.META; main.innerHTML=`<div class="cover"><div id="cl" style="display:flex;gap:6px;margin-bottom:16px"></div><h1>삼국지<small>한 판 천하</small></h1><p>184년, 누런 두건이 하늘을 덮는다.<br>열여섯 고을, 백 명의 영웅.<br>천하를 한 깃발로 묶어라.</p><button class="btn" id="go" style="max-width:300px">출사표를 던진다</button><button class="btn ghost" id="rk" style="max-width:300px;margin-top:8px">🏆 랭킹${ON.nick?' · '+esc(ON.nick):ON.user?'':' · 구글 로그인'}</button>${M.plays?`<div class="sub" style="margin-top:14px">${M.plays}판 · 통일 ${M.unify}회 · 모은 장수 ${Object.keys(M.collected).length}/${Object.keys(D.GEN).length}</div>`:''}</div>`;
+/* ---------- 앱 설치(PWA) ---------- */
+const UA=navigator.userAgent||'', IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), AND=/Android/.test(UA);
+const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|Barcelona|everytimeApp|DaumApps/i.test(UA), KAKAO=/KAKAOTALK/i.test(UA);
+const STANDALONE=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };
+let BIP=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); BIP=e; if(!G&&tab==='play') render(); });
+window.addEventListener('appinstalled',()=>{ BIP=null; toast('홈 화면에 설치했다. 이제 앱처럼 연다'); if(!G&&tab==='play') render(); });
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+function installBox(){ if(STANDALONE()||!/github\.io$/.test(location.hostname)) return '';
+ if(INAPP) return `<div class="inst"><b>📱 앱으로 설치하려면</b><span>${KAKAO?'카톡 안에서는 설치가 안 된다. 브라우저로 열자.':IOS?'오른쪽 위 ··· 메뉴에서 「Safari로 열기」를 누르자.':'브라우저로 열면 홈 화면에 설치할 수 있다.'}</span>${KAKAO||AND?'<button class="btn ghost" id="ext">브라우저로 열기</button>':''}</div>`;
+ if(BIP) return `<button class="btn ghost" id="ins" style="max-width:300px;margin-top:8px">📲 홈 화면에 앱으로 설치</button>`;
+ if(IOS) return `<button class="btn ghost" id="ios" style="max-width:300px;margin-top:8px">📲 홈 화면에 추가하는 법</button>`;
+ return ''; }
+function bindInstall(){ const q=id=>main.querySelector(id), url=location.origin+location.pathname;
+ if(q('#ext')) q('#ext').onclick=()=>{ if(KAKAO) location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); else location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'; };
+ if(q('#ins')) q('#ins').onclick=async()=>{ if(!BIP) return; BIP.prompt(); const r=await BIP.userChoice.catch(()=>null); BIP=null; render(); };
+ if(q('#ios')) q('#ios').onclick=()=>{ const d=document.createElement('div'); d.className='iosg'; d.innerHTML=`<div class="iosc"><b>홈 화면에 추가하기</b><ol><li>Safari 아래쪽 <b>공유 버튼 ⬆️</b>을 누른다</li><li>목록에서 <b>「홈 화면에 추가」</b>를 고른다</li><li>오른쪽 위 <b>「추가」</b>를 누르면 끝</li></ol><button class="btn">알겠다</button></div>`; d.onclick=e=>{ if(e.target===d||e.target.tagName==='BUTTON') d.remove(); }; document.body.appendChild(d); }; }
+function cover(){ const M=SG.META; main.innerHTML=`<div class="cover"><div id="cl" style="display:flex;gap:6px;margin-bottom:16px"></div><h1>삼국지<small>한 판 천하</small></h1><p>184년, 누런 두건이 하늘을 덮는다.<br>열여섯 고을, 백 명의 영웅.<br>천하를 한 깃발로 묶어라.</p><button class="btn" id="go" style="max-width:300px">출사표를 던진다</button><button class="btn ghost" id="rk" style="max-width:300px;margin-top:8px">🏆 랭킹${ON.nick?' · '+esc(ON.nick):ON.user?'':' · 구글 로그인'}</button>${installBox()}${M.plays?`<div class="sub" style="margin-top:14px">${M.plays}판 · 통일 ${M.unify}회 · 모은 장수 ${Object.keys(M.collected).length}/${Object.keys(D.GEN).length}</div>`:''}</div>`;
  ['guanyu','caocao','lubu','zhugeliang','sunjian'].forEach(id=>{ const c=genCv(id,4); if(id==='lubu'||id==='zhugeliang') c.classList.add('glow'); $('#cl').appendChild(c); });
- $('#go').onclick=()=>{ SFX.gong(); G={ph:'pick'}; render(); }; $('#rk').onclick=()=>{ tab='rank'; render(); }; }
+ $('#go').onclick=()=>{ SFX.gong(); G={ph:'pick'}; render(); }; $('#rk').onclick=()=>{ tab='rank'; render(); }; bindInstall(); }
 
 let SCP='s184';
 function pick(){ const M=SG.META, U=M.unlocked, SCs=D.SCEN||[{id:'s184'}], open=M.scOpen||['s184']; if(!open.includes(SCP)) SCP='s184'; const SC=SCs.find(x=>x.id===SCP);

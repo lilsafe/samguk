@@ -1,0 +1,17 @@
+{
+  "name": "삼국지 · 한 판 천하",
+  "short_name": "한판천하",
+  "description": "30턴 안에 열여섯 고을을 한 깃발로. 브라우저에서 바로 하는 삼국지 전략 게임.",
+  "start_url": "./?src=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f1ea",
+  "theme_color": "#961c1c",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
