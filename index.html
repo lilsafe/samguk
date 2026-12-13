@@ -691,6 +691,9 @@ function fieldShare(S,f){ const n=Math.max(1,myProvs(S,f).length); return clamp(
 function defShares(S,p){ const sh=q=>q===p?1:NB[q].includes(p)?0.4:0; const main=Math.max(0,S.fac[S.me].troops-S.away*0.75)*sh(S.base); const a2=S.army2?Math.max(0,S.army2.tr-(S.away2||0)*0.75)*sh(S.army2.at):0; const idle=idleGens(S).length; let gar=S.city[p].gar*(1+Math.min(0.3,idle*0.06)); const P=S.post||{}, A=S.postAt||{}; ['def1','def2'].forEach(k=>{ if(P[k]&&A[k]===p){ const g=G(P[k]); gar*=1+(g.w+g.t)/450; } }); return {main,a2,gar}; }
 function defTroops(S,p){ const f=S.prov[p]; if(f===S.me){ const d=defShares(S,p); return Math.round(d.main+d.a2+d.gar); }
  let field=S.fac[f].troops*fieldShare(S,f); let g=S.city[p].gar; if(f==='hj'&&S.flags.hjWeak>S.t) g*=0.7, field*=0.7; if(f==='tao'&&S.flags.taoWeak>S.t) g*=0.6, field*=0.6; if(S.flags['weak_'+f]>S.t) g*=0.6, field*=0.6; return Math.round(g+field); }
+/* 먹여 살릴 수 있는 병력: 넘는 만큼 군량(유지비)이 들고, 자원 입대는 여기서 멈춘다 */
+function supCap(S){ return devOf(S,S.me)*12000+15000; }
+function upkeepOf(S){ return Math.round(Math.max(0,S.fac[S.me].troops-supCap(S))/1000*5); }
 function income(S,f){ let gold=0,tr=0,fame=0; myProvs(S,f).forEach(p=>{ const d=D.PROV[p].dev, T=D.TRAIT[p]||{}, m=S.city[p].mood; const k=0.5+m/200; gold+=d*40*k+(T.gold||0); tr+=(f===S.me?d*1300:d*1400)*k+(T.troops||0); fame+=T.fame||0; });
  if(f===S.me){ gold*=((S.rank||0)>=1?1.15:1); const n=S.post&&S.post.nae; if(n) gold*=1+Math.max(0,G(n).z-50)/250; }
  if(f!==S.me&&S.aiInc&&S.aiInc[f]){ tr*=S.aiInc[f]; gold*=S.aiInc[f]; }
@@ -932,7 +935,7 @@ function world(S){ const news=[]; const mine=S.me; let threat=null;
  // 장수의 마음
  news.push(...loyaltyTick(S));
  // 내 고을
- const mi=income(S,mine); const MF=S.fac[mine]; MF.troops+=mi.troops; mi.upkeep=Math.round(Math.max(0,MF.troops-(devOf(S,mine)*12000+15000))/1000*5); MF.gold+=mi.gold-mi.upkeep; S.fame+=mi.fame;
+ const mi=income(S,mine); const MF=S.fac[mine]; const cap=supCap(S); mi.cap=cap; const room=Math.max(0,cap-MF.troops); if(mi.troops>room){ mi.capped=1; mi.troops=Math.round(room); } MF.troops+=mi.troops; mi.upkeep=upkeepOf(S); MF.gold+=mi.gold-mi.upkeep; S.fame+=mi.fame;
  if(MF.gold<0){ const lost=Math.round(MF.troops*0.12); MF.troops-=lost; MF.gold=0; mi.desert=lost; news.push({txt:`군량이 바닥났다. 병사 ${lost.toLocaleString()}이 밤사이 달아났다.`,big:true}); }
  myProvs(S).forEach(p=>{ const c=S.city[p]; c.gar=Math.min(D.PROV[p].dev*7000,c.gar+D.PROV[p].dev*((S.rank||0)>=4?1125:750)); c.mood=Math.min(100,c.mood+5); });
  // 민란
@@ -1066,7 +1069,7 @@ function finish(S,k){ if(S.ended) return S.ending; S.ended=true; S.ending=k; con
  S.newUnlock=META.unlocked.filter(f=>!before.includes(f)); S.newScen=META.scOpen.filter(x=>!scB.includes(x)); const bk=(S.sc&&S.sc!=='s184'?S.sc+':':'')+S.me; const prev=META.best[bk]; if(!prev||S.score>prev) META.best[bk]=S.score;
  META.hall.push({f:S.me,sc:S.sc,n:S.fac[S.me].n,score:S.score,ending:k,when:when(S),prov:S.provCount,gens}); META.hall.sort((a,b)=>b.score-a.score); META.hall=META.hall.slice(0,20);
  addLog(S,D.ENDINGS[k].t+'.'); return k; }
-return {yr,syncUnlock,setA2Lead,defTeam,CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
+return {supCap,upkeepOf,yr,syncUnlock,setA2Lead,defTeam,CHENGDI,RANKS,POSTS,rankName,nextRank,rankTick,postOpen,setPost,postedIds,postedAway,bind,SHOP,shopView,shopBuy,shopCost,mercN,tele,mySchemes,reward,loyAll,marchable,march,canSplit,formArmy2,idleGens,armyAt,defShares,loyaltyTick,quickBattle,battleRatio,attackCost,seed,R:()=>R(),NB,TURNS,Y0,jo,fill,get META(){return META;},setMeta,newGame,refresh,when,year,myProvs,targets,team,teamStat,avail,bestZ,G,power,defTroops,cityDef,income,cmd,draw,draftCost,join,hireLine,diplo,diploP,
  battle,roundGo,myScheme,useScheme,duelable,duelGo,refuseChallenge,battleEnd,recruitP,captive,planThreat,advice,startTurn,world,eventFor,evView,evChoose,endTurn,checkEnd,rankList,finish,myOf,enemyOf,facColor,D};
 })();
 if(typeof module!=='undefined') module.exports=SG;
@@ -1218,6 +1221,7 @@ function turn(S){ const F=S.fac[S.me]; const dc=SG.draftCost(S); const tg=SG.tar
  main.innerHTML=`${a?`<div class="card advice" style="padding:10px 13px;display:flex;gap:9px;align-items:center"><div id="adv"></div><div class="txt" style="font-size:13.5px;line-height:1.5">${esc(a.txt)}${a.acc?`<div class="sub" style="font-size:11.5px">확신 ${Math.round(a.acc*100)}%</div>`:''}</div></div>`:''}
  <div class="mapw">${mapSvg(S,{flash:G.flash,warn:a&&a.pid})}</div>${legend(S)}
  <div class="sub" style="padding:0 4px">🚩 본대 ${esc(D.PROV[S.base].n)} · ${nf(F.troops)}${a2?` · 🏳️ 별동대 ${esc(D.PROV[a2.at].n)} · ${nf(a2.tr)}${S.a2lead?' · 대장 '+esc(SG.G(S.a2lead).n):''}`:''}</div>
+ <div class="sub" style="padding:2px 4px 0;font-size:12px">🌾 먹여 살릴 수 있는 병력 ${nf(SG.supCap(S))}${SG.upkeepOf(S)?` · <b class="bad">넘친 병력 군량 매년 금 −${SG.upkeepOf(S)}</b>`:F.troops>=SG.supCap(S)*0.9?' · 곧 한도':''}</div>
  <div class="cmds">
   <button class="cmd main" data-k="attack"><span class="ic">⚔️</span><div><b>본대 출진</b><span>${tg.length?`이웃 ${tg.length}곳`:'이웃에 칠 곳 없음'}${S.fatigue?` · 피로 ${S.fatigue}`:''}</span></div></button>
   <button class="cmd" data-k="march"><span class="ic">🐎</span><div><b>행군</b><span>본대를 2칸까지 옮긴다</span></div></button>
@@ -1354,7 +1358,7 @@ function evres(S){ const r=G.er; const d=r.d||{};
 function runWorld(){ const S=G.S; const pre=Object.assign({},S.prov); const w=SG.world(S); G.news=w.news; const pr=w.news.find(n=>n.rank); if(pr){ setTimeout(()=>{ SFX.gong&&SFX.gong(); toast(`🎖️ ${SG.RANKS[pr.rank].n}에 올랐다`); },400); } G.threat=w.threat; G.inc=w.inc; G.flash=Object.keys(S.prov).filter(p=>S.prov[p]!==pre[p]); G.ph='world'; persist(); render(); }
 function world(S){ const th=G.threat; const inc=G.inc||{gold:0,troops:0}; const forecast=G.adv&&G.adv.pid;
  main.innerHTML=`${G.lastCmd?`<div class="card" style="padding:11px 14px"><div class="txt" style="font-size:14.5px">${esc(G.lastCmd)}</div></div>`:''}
- <div class="card"><div class="kick">${SG.when(S)} · 천하의 소식</div>${G.news.length?G.news.slice(0,5).map(n=>`<div class="news${n.fl?' fl':''}" style="${n.mine||n.warn?'color:var(--red);font-weight:700':''}"><i style="background:${n.f?facColor(n.f):'#bbb'}"></i><span>${esc(n.txt)}</span></div>`).join(''):'<div class="sub" style="margin-top:4px">조용한 해였다.</div>'}<div class="sub" style="margin-top:6px">세수 금 +${inc.gold}${inc.upkeep?` · 군량 −${inc.upkeep}`:''} · 병력 +${nf(inc.troops)}${inc.desert?` · <b class="bad">탈영 ${nf(inc.desert)}</b>`:''}</div></div>
+ <div class="card"><div class="kick">${SG.when(S)} · 천하의 소식</div>${G.news.length?G.news.slice(0,5).map(n=>`<div class="news${n.fl?' fl':''}" style="${n.mine||n.warn?'color:var(--red);font-weight:700':''}"><i style="background:${n.f?facColor(n.f):'#bbb'}"></i><span>${esc(n.txt)}</span></div>`).join(''):'<div class="sub" style="margin-top:4px">조용한 해였다.</div>'}<div class="sub" style="margin-top:6px">세수 금 +${inc.gold}${inc.upkeep?` · <b class="bad">군량 −${inc.upkeep}</b>`:''} · ${inc.capped?(inc.troops?`자원 입대 +${nf(inc.troops)} (한도 도달)`:`자원 입대 없음 · 먹여 살릴 수 있는 병력 ${nf(inc.cap)}에 닿았다`):`자원 입대 +${nf(inc.troops)}`}${inc.desert?` · <b class="bad">탈영 ${nf(inc.desert)}</b>`:''}</div></div>
  ${th?`<div class="card threat"><div class="kick" style="color:var(--red)">급보${forecast?(forecast===th.pid?' · 책사의 예측대로':' · 예상 밖의 기습'):''}</div><h2>${esc(S.fac[th.att].n)}군 ${nf(Math.round(S.fac[th.att].troops*0.65))}이 ${esc(D.PROV[th.pid].n)}로 온다!</h2><div class="sub">성의 수비대 ${nf(S.city[th.pid].gar)}${S.away?' · 원정 나간 군은 아직 돌아오지 않았다':''}. 맞서면 ${nf(SG.defTroops(S,th.pid))}으로 버틴다.</div></div>
   <button class="btn red" id="fd">맞서 싸운다</button><button class="btn ghost" id="gv">성을 내주고 병력을 아낀다</button>`:`<button class="btn" id="nx">다음 해 →</button><div class="mapw" style="width:78%;margin:0 auto">${mapSvg(S,{flash:G.flash})}</div>`}`;
  G.lastCmd=null;
