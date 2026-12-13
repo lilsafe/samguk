@@ -964,7 +964,7 @@ function battleEnd(S,win){ const B=S.battle; S.battle=null; tele(S,'bt',[S.t,B.m
  refresh(S); out.captives=S.captives.map(c=>c.id); return out; }
 function recruitP(S,id){ const g=G(id); const isLord=Object.values(S.fac).some(F=>F.lord===id)||Object.values(D.FAC).some(F=>F.lord===id); const loyal={guanyu:0.25,zhangfei:0.3,zhaoyun:0.6,xiahoudun:0.35,taishici:0.9}[id]||1;
  const was=!!(S.everGen&&S.everGen[id]); /* 한때 우리 휘하였던 장수는 옛 정이 남아 있다 */
- return clamp(was?Math.max(0.55,(0.8-g.s*0.1+S.fame/350)+0.3):(0.8-g.s*0.1+S.fame/350-(isLord?0.3:0))*loyal,0.04,0.92); }
+ return clamp(was?Math.max(0.75,(0.8-g.s*0.1+S.fame/350)+0.3):(0.8-g.s*0.1+S.fame/350-(isLord?0.3:0))*loyal,0.04,0.92); }
 function canAppeal(S,c){ return !!(c&&c.refused&&!c.appeal&&S.everGen&&S.everGen[c.id]); }
 const EXEC_GOOD={dongzhuo:1,zhangjiao:1,yuanshu:1,lijue:1,guosi:1,huaxiong:0};
 function captive(S,id,act){ const c=S.captives.find(x=>x.id===id); if(!c) return null; const g=G(id);
