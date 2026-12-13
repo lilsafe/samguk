@@ -1314,14 +1314,18 @@ const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|Barcelona|everyti
 const STANDALONE=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };
 let BIP=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); BIP=e; if(!G&&tab==='play') render(); });
 window.addEventListener('appinstalled',()=>{ BIP=null; toast('홈 화면에 설치했다. 이제 앱처럼 연다'); if(!G&&tab==='play') render(); });
+function openExternal(){ const url=location.origin+location.pathname; if(KAKAO){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); return true; }
+ if(/Line\//.test(UA)){ location.href=url+'?openExternalBrowser=1'; return true; }
+ if(AND){ location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end'; return true; } return false; }
+try{ if(INAPP&&/github\.io$/.test(location.hostname)&&!sessionStorage.getItem('sg_ext')){ sessionStorage.setItem('sg_ext','1'); setTimeout(openExternal,250); } }catch(e){}
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function installBox(){ if(STANDALONE()||!/github\.io$/.test(location.hostname)) return '';
- if(INAPP) return `<div class="inst"><b>📱 앱으로 설치하려면</b><span>${KAKAO?'카톡 안에서는 설치가 안 된다. 브라우저로 열자.':IOS?'오른쪽 위 ··· 메뉴에서 「Safari로 열기」를 누르자.':'브라우저로 열면 홈 화면에 설치할 수 있다.'}</span>${KAKAO||AND?'<button class="btn ghost" id="ext">브라우저로 열기</button>':''}</div>`;
+ if(INAPP) return `<div class="inst"><b>📱 브라우저에서 열어 주세요</b><span>${KAKAO?'카톡 안 브라우저는 저장과 로그인이 불안정하다. 크롬이나 사파리로 열자.':IOS?'오른쪽 위 ··· 메뉴에서 「Safari로 열기」를 누르자.':'크롬으로 열면 저장과 로그인이 안정적이다.'}</span>${KAKAO||AND||/Line\//.test(UA)?'<button class="btn ghost" id="ext">브라우저로 열기</button>':''}</div>`;
  if(BIP) return `<button class="btn ghost" id="ins" style="max-width:300px;margin-top:8px">📲 홈 화면에 앱으로 설치</button>`;
  if(IOS) return `<button class="btn ghost" id="ios" style="max-width:300px;margin-top:8px">📲 홈 화면에 추가하는 법</button>`;
  return ''; }
 function bindInstall(){ const q=id=>main.querySelector(id), url=location.origin+location.pathname;
- if(q('#ext')) q('#ext').onclick=()=>{ if(KAKAO) location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); else location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end'; };
+ if(q('#ext')) q('#ext').onclick=()=>openExternal();
  if(q('#ins')) q('#ins').onclick=async()=>{ if(!BIP) return; BIP.prompt(); const r=await BIP.userChoice.catch(()=>null); BIP=null; render(); };
  if(q('#ios')) q('#ios').onclick=()=>{ const d=document.createElement('div'); d.className='iosg'; d.innerHTML=`<div class="iosc"><b>홈 화면에 추가하기</b><ol><li>Safari 아래쪽 <b>공유 버튼 ⬆️</b>을 누른다</li><li>목록에서 <b>「홈 화면에 추가」</b>를 고른다</li><li>오른쪽 위 <b>「추가」</b>를 누르면 끝</li></ol><button class="btn">알겠다</button></div>`; d.onclick=e=>{ if(e.target===d||e.target.tagName==='BUTTON') d.remove(); }; document.body.appendChild(d); }; }
 function cover(){ const M=SG.META; main.innerHTML=`<div class="cover"><div id="cl" style="display:flex;gap:6px;margin-bottom:16px"></div><h1>삼국지<small>한 판 천하</small></h1><p>184년, 누런 두건이 하늘을 덮는다.<br>열여섯 고을, 백 명의 영웅.<br>천하를 한 깃발로 묶어라.</p><button class="btn" id="go" style="max-width:300px">출사표를 던진다</button><button class="btn ghost" id="rk" style="max-width:300px;margin-top:8px">🏆 랭킹${ON.nick?' · '+esc(ON.nick):ON.user?'':' · 구글 로그인'}</button>${installBox()}${M.plays?`<div class="sub" style="margin-top:14px">${M.plays}판 · 통일 ${M.unify}회 · 모은 장수 ${Object.keys(M.collected).length}/${Object.keys(D.GEN).length}</div>`:''}</div>`;
