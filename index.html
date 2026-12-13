@@ -161,6 +161,7 @@ h2{font-size:19px;font-weight:900;margin:3px 0 7px;line-height:1.35}
 .biz{font-size:12px;color:var(--sub);line-height:1.6;margin-top:12px}
 .dz{margin-top:10px;padding:12px;border:1.5px solid var(--red);border-radius:12px;background:#fff5f4}.dz b{display:block;color:var(--red)}.dz span{display:block;font-size:13px;color:var(--sub);margin-top:4px;text-wrap:balance}
 .cvl{display:flex;gap:14px;justify-content:center;margin-top:16px;font-size:13px}.cvl button,.cvl a{color:var(--sub);text-decoration:underline;background:none;border:0;font:inherit;cursor:pointer}
+.aib{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#eef1f7;color:#5b6475;font-size:10.5px;font-weight:800;vertical-align:2px}
 .backb{display:block;background:none;border:0;color:var(--sub);font:inherit;font-size:14px;font-weight:800;padding:4px 2px 10px;cursor:pointer}
 </style>
 </head>
@@ -706,7 +707,17 @@ const SCEN=[
   troops:{cao:150000,liu:46000,sun:90000,ma:75000,yan:52000,zl:18000,xie:15000},flags:{weak_cao:5},aiInc:{cao:0.55},aiBoost:1.15,me:{cao:{troops:45000,gold:350,aiBoost:1.5,coalK:0.7,hc:0.46},yan:{hc:0.97},ma:{hc:1.25}},
   gold:{cao:1500,liu:300,sun:700,ma:350,yan:500,zl:200,xie:150},
   fame:{cao:120,liu:70,sun:70,ma:50,yan:40},
-  playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:2,yan:3,sun:4,ma:5},rate:{cao:36,liu:28,yan:19,sun:12,ma:2},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'장강 앞의 백만 대군',ma:'꺾이지 않는 서량',yan:'잠든 익주'}}
+  playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:2,yan:3,sun:4,ma:5},rate:{cao:36,liu:28,yan:19,sun:12,ma:2},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'장강 앞의 백만 대군',ma:'꺾이지 않는 서량',yan:'잠든 익주'}},
+ {id:'s190',n:'190 · 재야 봉기',sub:'낙양이 불탔다. 주인 잃은 땅이 사방에 널렸다. 가진 것은 이름 하나와 의병 몇천뿐. 장수도 성도 스스로 모아야 한다.',y0:190,rise:1,
+  unlock:'모든 플레이어 누적 10만 판이 되면 열림',need:M=>(M.gplays||0)>=100000,
+  own:{liu:'qingzhou',cao:'yanzhou',sun:'changsha',dong:'luoyang changan',yuan:'jizhou',shu:'yuzhou',tao:'xuzhou',ma:'liangzhou',yan:'yizhou',biao:'xiangyang',reb:'youzhou bingzhou hanzhong jianye jiaozhou'},
+  gens:{liu:'liubei',cao:'caocao',sun:'sunjian',dong:'dongzhuo lubu huaxiong lijue guosi liru jiaxu xurong zhangliao gaoshun',yuan:'yuanshao yanliang wenchou tianfeng jushou shenpei gaolan',
+   shu:'yuanshu jiling qiaorui zhangxun',tao:'taoqian caobao chendeng',ma:'mateng hansui machao pangde',yan:'liuyan zhangren yanyan huangquan',biao:'liubiao caimao kuailiang huangzu wenpin'},
+  dead:'zhangjiao zhangbao zhangliang zhangmancheng hejin dingyuan',
+  troops:{liu:9000,cao:9000,sun:9000,dong:70000,yuan:42000,shu:36000,tao:18000,ma:22000,yan:26000,biao:30000,reb:12000},
+  gold:{liu:250,cao:250,sun:250,dong:700,yuan:700,shu:800,tao:300,ma:250,yan:400,biao:500,reb:0},
+  fame:{liu:30,cao:30,sun:30},
+  playable:['liu','cao','sun'],diff:{liu:2,cao:3,sun:4},rate:{liu:28,cao:20,sun:10},tag:{cao:'진류에서 깃발을 든 사내',liu:'짚신 장수의 의병',sun:'장사의 호랑이'}}
 ];
 
 if(typeof module!=='undefined') module.exports={COALK,HC,RATE,SCEN,PEVENTS,DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
@@ -735,7 +746,7 @@ function newGame(me,scId){ const SC=(D.SCEN||[]).find(x=>x.id===scId&&x.y0); con
   stat:{duelW:0,duelL:0,won:0,lost:0,lostProv:0,hired:0,scheme:0,hist:0,exec:0,defect:0,crisis:0,invaded:0},captives:[],tele:{cmd:{},ev:[],bt:[],dip:[]},plan:null,plan2:null,fatigue:0,away:0,away2:0,ended:false,base:D.FAC[me].prov[0],army2:null,maxProv:1,bon:{},shop:null,shopN:{},rank:0,post:{},postAt:{}}; GB={};
  Object.keys(D.FAC).forEach(f=>{ const F=D.FAC[f]; S.fac[f]={n:F.n,c:F.c,troops:F.troops,gold:F.gold,gens:[],lord:F.lord,alive:true,aggr:F.aggr,passive:!!F.passive,pact:{}}; F.prov.forEach(p=>S.prov[p]=f); });
  Object.keys(D.PROV).forEach(p=>S.city[p]={gar:D.PROV[p].dev*3500,mood:70});
- if(SC){ Object.keys(S.prov).forEach(p=>delete S.prov[p]); Object.entries(SC.own).forEach(([f,ps])=>ps.split(' ').forEach(p=>S.prov[p]=f)); const dead=new Set(SC.dead.split(' ')); const mem={}; Object.entries(SC.gens).forEach(([f,ids])=>ids.split(' ').forEach(id=>mem[id]=f));
+ if(SC){ Object.keys(S.prov).forEach(p=>delete S.prov[p]); Object.keys(SC.own).forEach(f=>{ if(!S.fac[f]&&D.NEW_FAC[f]){ const N=D.NEW_FAC[f]; S.fac[f]={n:N.n,c:N.c,troops:0,gold:0,gens:[],lord:null,alive:true,aggr:N.aggr||0,passive:!!N.passive,pact:{}}; } }); Object.entries(SC.own).forEach(([f,ps])=>ps.split(' ').forEach(p=>S.prov[p]=f)); const dead=new Set(SC.dead.split(' ')); const mem={}; Object.entries(SC.gens).forEach(([f,ids])=>ids.split(' ').forEach(id=>mem[id]=f));
   Object.values(D.GEN).forEach(g=>{ if(dead.has(g.id)){ S.dead[g.id]=1; return; } const f=mem[g.id]; if(f) S.fac[f].gens.push(g.id); else S.wild.push(g.id); });
   Object.entries(SC.lord||{}).forEach(([f,l])=>S.fac[f].lord=l); Object.entries(SC.name||{}).forEach(([f,n])=>S.fac[f].n=n); Object.entries(SC.troops||{}).forEach(([f,v])=>S.fac[f].troops=v); Object.entries(SC.gold||{}).forEach(([f,v])=>S.fac[f].gold=v);
   const MO=(SC.me||{})[me]; if(MO){ if(MO.troops) S.fac[me].troops=MO.troops; if(MO.gold!=null) S.fac[me].gold=MO.gold; }
@@ -967,6 +978,7 @@ function duelGo(S,forced){ const B=S.battle; const du=forced||duelable(S); if(!d
   const i=en.T.indexOf(du.theirs); if(i>=0) en.T.splice(i,1); B[en.k]=teamStat(en.T);
   addLog(S,`일기토. ${G(du.mine).n}, ${L(G(du.theirs).n)} 꺾다.`); }
  else { S.stat.duelL++; B[me.tr]=Math.round(B[me.tr]*0.8); const x=R(); out.fate=x<0.7?'wounded':x<0.88?'taken':'killed';
+  if(du.mine===S.fac[S.me].lord&&(out.fate==='taken'||out.fate==='killed')) out.fate='wounded';
   if(out.fate==='wounded') S.wounded[du.mine]=S.t+2; if(out.fate==='taken') toFac(S,du.mine,en.f); if(out.fate==='killed'){ S.dead[du.mine]=1; removeGen(S,du.mine); }
   const i=me.T.indexOf(du.mine); if(i>=0) me.T.splice(i,1); B[me.k]=teamStat(me.T); }
  return out; }
@@ -1269,7 +1281,7 @@ function cityInfo(S,p){ const f=S.prov[p], c=S.city[p], T=D.TRAIT[p]; return `${
 const SB_URL='https://ltrjzajecidziugsjdcu.supabase.co', SB_KEY='sb_publishable_rjJjAsW_uk7jbaVjbrdMgA_aqFBQi6l';
 const ON={sb:null,user:null,nick:null,status:'loading',rankKind:'day',rankSc:'s184',rows:null,err:null,myRank:null,token:null};
 function loadOnline(){ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
- sc.onload=async()=>{ try{ ON.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}}); const {data}=await ON.sb.auth.getSession(); ON.token=data&&data.session?data.session.access_token:null; await setUser(data&&data.session&&data.session.user); try{ const af=localStorage.getItem('sg_after'); if(af&&ON.user&&!(G&&G.S)){ localStorage.removeItem('sg_after'); SCP=af; G={ph:'pick'}; } }catch(e){} ON.sb.auth.onAuthStateChange((_e,ss)=>{ ON.token=ss?ss.access_token:null; setUser(ss&&ss.user); }); if(location.search.includes('code=')) history.replaceState(null,'',location.pathname); }catch(e){ ON.status='off'; } render(); };
+ sc.onload=async()=>{ try{ ON.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}}); ON.sb.rpc('sg_global_plays').then(({data})=>{ if(data!=null){ SG.META.gplays=Number(data)||0; SG.syncUnlock(SG.META); persist(); } }).catch(()=>{}); const {data}=await ON.sb.auth.getSession(); ON.token=data&&data.session?data.session.access_token:null; await setUser(data&&data.session&&data.session.user); try{ const af=localStorage.getItem('sg_after'); if(af&&ON.user&&!(G&&G.S)){ localStorage.removeItem('sg_after'); SCP=af; G={ph:'pick'}; } }catch(e){} ON.sb.auth.onAuthStateChange((_e,ss)=>{ ON.token=ss?ss.access_token:null; setUser(ss&&ss.user); }); if(location.search.includes('code=')) history.replaceState(null,'',location.pathname); }catch(e){ ON.status='off'; } render(); };
  sc.onerror=()=>{ ON.status='off'; }; document.head.appendChild(sc); }
 async function setUser(u){ const same=ON.user&&u&&ON.user.id===u.id; ON.user=u||null; ON.status=u?'in':'out'; if(!u){ ON.nick=null; return; } if(same&&ON.nick) return;
  try{ const {data}=await ON.sb.from('sg_players').select('nickname').eq('user_id',u.id).maybeSingle(); ON.nick=data?data.nickname:null; }catch(e){}
@@ -1315,9 +1327,9 @@ function rankView(){ hud.style.display='none'; const st=ON.status;
  else if(ON.err) list=`<div class="sub">${esc(ON.err)}</div>`;
  else if(rows&&!rows.length) list='<div class="sub" style="margin-top:6px">아직 아무도 이름을 올리지 않았다. 첫 번째가 되어라.</div>';
  else if(rows&&ON.rankKind==='hall'){ let last=''; list=rows.map(r=>{ const h=r.kst_day!==last?`<div class="kick" style="margin-top:8px">${esc(r.kst_day)} 일간 TOP 10</div>`:''; last=r.kst_day; return h+`<div class="rk"><span class="no">${r.rank}</span><span class="nm">${esc(r.nickname)}<small style="display:block;color:var(--sub);font-weight:600">${esc(lordName(r.lord))} · ${esc((D.ENDINGS[r.ending]||{}).t||'')}</small></span><span class="o">${Number(r.score).toLocaleString()}</span></div>`; }).join(''); }
- else if(rows) list=rows.map((r,i)=>`<div class="rk${ON.user&&r.user_id===ON.user.id?' me':''}"><span class="no">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="nm">${esc(r.nickname)}<small style="display:block;color:var(--sub);font-weight:600">${esc(lordName(r.lord))} · ${esc((D.ENDINGS[r.ending]||{}).t||'')} · ${r.turns}턴</small></span><span class="o">${Number(r.score).toLocaleString()}</span></div>`).join('');
+ else if(rows) list=rows.map((r,i)=>`<div class="rk${ON.user&&r.user_id===ON.user.id?' me':''}"><span class="no">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="nm">${esc(r.nickname)}${r.bot?'<span class="aib">AI 시뮬</span>':''}<small style="display:block;color:var(--sub);font-weight:600">${esc(lordName(r.lord))} · ${esc((D.ENDINGS[r.ending]||{}).t||'')} · ${r.turns}턴</small></span><span class="o">${Number(r.score).toLocaleString()}</span></div>`).join('');
  const SCT=[['s184','184 황건'],['s200','200 관도'],['s208','208 적벽']];
- main.innerHTML=`${acct}<div class="card"><div class="seg" style="margin-bottom:8px">${SCT.map(([k,n])=>`<button data-rs="${k}" class="${ON.rankSc===k?'on':''}">${n}</button>`).join('')}</div><div class="seg">${K.map(([k,n])=>`<button data-rk="${k}" class="${ON.rankKind===k?'on':''}">${n}</button>`).join('')}</div><div class="sub" style="margin:8px 0 2px">${{day:'매일 자정(한국 시간)에 새로 시작한다. 하루가 끝나면 1~10위는 명예의 전당에 영구히 남는다.',week:'매주 월요일 자정에 새로 시작한다.',legend:'역대 최고 점수 10명. 1인 1기록.',hall:'날마다 1~10위를 그대로 보존한다.'}[ON.rankKind]}</div>${list}</div>`;
+ main.innerHTML=`${acct}<div class="card"><div class="seg" style="margin-bottom:8px">${SCT.map(([k,n])=>`<button data-rs="${k}" class="${ON.rankSc===k?'on':''}">${n}</button>`).join('')}</div><div class="seg">${K.map(([k,n])=>`<button data-rk="${k}" class="${ON.rankKind===k?'on':''}">${n}</button>`).join('')}</div><div class="sub" style="margin:8px 0 2px">${{day:'매일 자정(한국 시간)에 새로 시작한다. 하루가 끝나면 1~10위는 명예의 전당에 영구히 남는다.',week:'매주 월요일 자정에 새로 시작한다.',legend:'역대 최고 점수 10명. 1인 1기록.',hall:'날마다 1~10위를 그대로 보존한다.'}[ON.rankKind]}</div>${list}${rows&&rows.some(x=>x.bot||/^🤖/.test(x.nickname||''))?'<div class="sub" style="margin-top:10px;font-size:12px">🤖 표시는 실력별 AI가 실제로 한 판을 둔 시뮬레이션 기록이다. 사람 기록이 더 높으면 위로 올라간다.</div>':''}</div>`;
  const b=id=>main.querySelector(id); if(b('#li')) b('#li').onclick=login; if(b('#lo')) b('#lo').onclick=logout; if(b('#sv')) b('#sv').onclick=()=>saveNick(b('#nk').value); if(b('#cn')) b('#cn').onclick=()=>{ ON.nick=null; rankView(); };
  main.querySelectorAll('[data-rk]').forEach(x=>x.onclick=()=>{ ON.rankKind=x.dataset.rk; ON.rows=null; rankView(); });
  main.querySelectorAll('[data-rs]').forEach(x=>x.onclick=()=>{ ON.rankSc=x.dataset.rs; ON.rows=null; rankView(); }); }
