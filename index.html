@@ -202,7 +202,7 @@ const FAC={
  cao:{n:'조조',c:'#2f6bff',lord:'caocao',diff:3,prov:['yanzhou'],troops:28000,gold:350,aggr:0.55,motto:'난세의 간웅'},
  liu:{n:'유비',c:'#1f9d55',lord:'liubei',diff:2,prov:['youzhou'],troops:16000,gold:200,aggr:0.4,motto:'돗자리 장수의 꿈'},
  sun:{n:'손견',c:'#e0453a',lord:'sunjian',diff:4,prov:['changsha'],troops:26000,gold:300,aggr:0.5,motto:'강동의 호랑이'},
- yuan:{n:'원소',c:'#c9a227',lord:'yuanshao',diff:1,prov:['jizhou'],troops:46000,gold:800,aggr:0.5,motto:'사세삼공의 명문'},
+ yuan:{n:'원소',c:'#c9a227',lord:'yuanshao',diff:2,prov:['jizhou'],troops:46000,gold:800,aggr:0.5,motto:'사세삼공의 명문'},
  dong:{n:'동탁',c:'#7b3fa0',lord:'dongzhuo',diff:1,prov:['changan'],troops:38000,gold:500,aggr:0.45,motto:'낙양을 노리는 늑대'},
  ma:{n:'마등',c:'#b07a3a',lord:'mateng',diff:5,prov:['liangzhou'],troops:22000,gold:250,aggr:0.45,motto:'서량의 철기'},
  hj:{n:'황건적',c:'#d4b106',lord:'zhangjiao',prov:['qingzhou','yuzhou','bingzhou'],troops:52000,gold:200,aggr:0.45,motto:'창천은 이미 죽었다'},
@@ -677,9 +677,9 @@ const LORD_ARC=[
 
 PEVENTS.push(...LORD_ARC);
 /* 군주 난이도 보정(184 시나리오): 플레이어의 시작 병력·해마다 수입 배율. 별 등급대로 숙련 통일률이 갈리도록 시뮬로 맞춘다 */
-const COALK={dong:0.7};
-const HC={dong:0.9,shu:2.0,yuan:1.25,cao:0.95,liu:1.0,sun:1.0,biao:1.0,ma:1};
-const RATE={dong:29,yuan:33,shu:17,cao:20,liu:26,sun:14,biao:20,ma:3};
+const COALK={dong:0.48,yuan:0.45};
+const HC={dong:0.95,shu:2.0,yuan:1.25,cao:0.95,liu:1.0,sun:0.9,biao:1.0,ma:1};
+const RATE={dong:36,yuan:28,shu:16,cao:20,liu:26,sun:12,biao:20,ma:3};
 /* 시나리오: 기본(184)은 FAC·GEN의 원래 배치를 쓴다 */
 const DEAD200='dongzhuo huaxiong lijue guosi liru xurong hejin huangfusong zhujun lushi dingyuan lubu gaoshun chengong yuanshu qiaorui jiling zhangxun taoqian caobao sunjian sunce dianwei gongsunzan zhangjiao zhangbao zhangliang guanhai heyi peiyuanshao chengyuanzhi zhangmancheng';
 const SCEN=[
@@ -694,8 +694,8 @@ const SCEN=[
   dead:DEAD200,aiBoost:1.4,lord:{sun:'sunquan'},name:{sun:'손권'},
   troops:{cao:70000,yuan:120000,liu:20000,sun:50000,biao:55000,ma:40000,yan:38000,zl:15000,xie:14000},
   gold:{cao:700,yuan:1200,liu:250,sun:600,biao:600,ma:300,yan:450,zl:200,xie:150},
-  fame:{cao:70,yuan:80,liu:50,sun:45,biao:40,ma:35},me:{cao:{troops:34000,gold:300,aiBoost:1.75,coalK:0.55,hc:0.8},yuan:{troops:62000,gold:550,coalK:0.5,hc:0.8},ma:{troops:26000,gold:200},sun:{troops:46000},biao:{troops:50000}},
-  playable:['cao','yuan','liu','sun','biao','ma'],diff:{cao:1,yuan:1,liu:5,sun:4,biao:4,ma:5},rate:{cao:31,yuan:28,liu:2,sun:14,biao:13,ma:5},tag:{cao:'난세의 간웅',yuan:'백만의 하북',liu:'여남의 떠돌이',sun:'열아홉 살의 강동',biao:'잠들지 않는 형주',ma:'관중의 철기'}},
+  fame:{cao:70,yuan:80,liu:50,sun:45,biao:40,ma:35},me:{cao:{troops:34000,gold:300,aiBoost:1.75,coalK:0.5,hc:0.8},yuan:{troops:62000,gold:550,coalK:0.5,hc:0.8},ma:{troops:26000,gold:200},sun:{troops:46000,hc:0.92},biao:{troops:50000,hc:1.15}},
+  playable:['cao','yuan','liu','sun','biao','ma'],diff:{cao:1,yuan:2,liu:5,sun:4,biao:3,ma:5},rate:{cao:37,yuan:28,liu:2,sun:10,biao:18,ma:5},tag:{cao:'난세의 간웅',yuan:'백만의 하북',liu:'여남의 떠돌이',sun:'열아홉 살의 강동',biao:'잠들지 않는 형주',ma:'관중의 철기'}},
  {id:'s208',n:'208 · 적벽대전',sub:'조조가 북방을 삼키고 형주까지 손에 넣었다. 장강 남쪽에 남은 것은 손권과, 집도 없는 유비뿐이다.',y0:208,
   unlock:'관도대전 통일 또는 10판',need:M=>(M.scUnify&&M.scUnify.s200)||M.plays>=10,
   own:{cao:'yanzhou xuzhou yuzhou luoyang jizhou youzhou bingzhou qingzhou xiangyang changan',liu:'changsha',sun:'jianye',ma:'liangzhou',yan:'yizhou',zl:'hanzhong',xie:'jiaozhou'},
@@ -703,10 +703,10 @@ const SCEN=[
    liu:'liubei guanyu zhangfei zhaoyun zhugeliang jianyong mizhu huangzhong weiyan',sun:'sunquan zhouyu lusu chengpu huanggai handang zhoutai ganning lumeng lingtong luxun',
    ma:'mateng machao pangde hansui madai',yan:'liuyan yanyan zhangren huangquan fazheng zhangsong mengda',zl:'zhanglu yanpu',xie:'shixie'},
   dead:DEAD200+' yuanshao yanliang wenchou tianfeng jushou shenpei yuantan yuanshang gaolan guojia liubiao huangzu taishici xuyou zhangxiu',lord:{sun:'sunquan'},name:{sun:'손권'},
-  troops:{cao:150000,liu:46000,sun:90000,ma:75000,yan:52000,zl:18000,xie:15000},flags:{weak_cao:5},aiInc:{cao:0.55},aiBoost:1.15,me:{cao:{troops:45000,gold:350,aiBoost:1.5,coalK:0.75,hc:0.42}},
+  troops:{cao:150000,liu:46000,sun:90000,ma:75000,yan:52000,zl:18000,xie:15000},flags:{weak_cao:5},aiInc:{cao:0.55},aiBoost:1.15,me:{cao:{troops:45000,gold:350,aiBoost:1.5,coalK:0.7,hc:0.46},yan:{hc:0.97},ma:{hc:1.25}},
   gold:{cao:1500,liu:300,sun:700,ma:350,yan:500,zl:200,xie:150},
   fame:{cao:120,liu:70,sun:70,ma:50,yan:40},
-  playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:1,yan:2,sun:4,ma:5},rate:{cao:28,liu:29,yan:24,sun:12,ma:1},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'장강 앞의 백만 대군',ma:'꺾이지 않는 서량',yan:'잠든 익주'}}
+  playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:2,yan:3,sun:4,ma:5},rate:{cao:36,liu:28,yan:19,sun:12,ma:2},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'장강 앞의 백만 대군',ma:'꺾이지 않는 서량',yan:'잠든 익주'}}
 ];
 
 if(typeof module!=='undefined') module.exports={COALK,HC,RATE,SCEN,PEVENTS,DIFF_N,TRAIT,NEW_FAC,PROV,ADJ,FAC,PLAYABLE,START_UNLOCK,UNLOCK_RULE,GEN,WEAPON,SCHEME,STRAT,schemeOf,TACT,INTENT_TXT,SEND,NEWS_TAKE,NEWS_FAIL,NEWS_FALL,NEWS_FLAVOR,EVENTS,REVENTS,ENDINGS,ACHV};
