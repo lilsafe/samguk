@@ -709,7 +709,7 @@ const SCEN=[
   fame:{cao:120,liu:70,sun:70,ma:50,yan:40},
   playable:['liu','yan','cao','sun','ma'],diff:{cao:1,liu:2,yan:3,sun:4,ma:5},rate:{cao:36,liu:28,yan:19,sun:12,ma:2},tag:{liu:'와룡을 얻은 떠돌이',sun:'동남풍을 기다린다',cao:'장강 앞의 백만 대군',ma:'꺾이지 않는 서량',yan:'잠든 익주'}},
  {id:'s190',n:'190 · 재야 봉기',sub:'낙양이 불탔다. 주인 잃은 땅이 사방에 널렸다. 가진 것은 이름 하나와 의병 몇천뿐. 장수도 성도 스스로 모아야 한다.',y0:190,rise:1,
-  unlock:'모든 플레이어 누적 10만 판이 되면 열림',need:M=>(M.gplays||0)>=100000,
+  unlock:'적벽대전을 통일하면 열림',need:M=>!!(M.scUnify&&M.scUnify.s208),
   own:{liu:'qingzhou',cao:'yanzhou',sun:'changsha',dong:'luoyang changan',yuan:'jizhou',shu:'yuzhou',tao:'xuzhou',ma:'liangzhou',yan:'yizhou',biao:'xiangyang',reb:'youzhou bingzhou hanzhong jianye jiaozhou'},
   gens:{liu:'liubei',cao:'caocao',sun:'sunjian',dong:'dongzhuo lubu huaxiong lijue guosi liru jiaxu xurong zhangliao gaoshun',yuan:'yuanshao yanliang wenchou tianfeng jushou shenpei gaolan',
    shu:'yuanshu jiling qiaorui zhangxun',tao:'taoqian caobao chendeng',ma:'mateng hansui machao pangde',yan:'liuyan zhangren yanyan huangquan',biao:'liubiao caimao kuailiang huangzu wenpin'},
@@ -1330,7 +1330,7 @@ function rankView(){ hud.style.display='none'; const st=ON.status;
  else if(rows&&!rows.length) list='<div class="sub" style="margin-top:6px">아직 아무도 이름을 올리지 않았다. 첫 번째가 되어라.</div>';
  else if(rows&&ON.rankKind==='hall'){ let last=''; list=rows.map(r=>{ const h=r.kst_day!==last?`<div class="kick" style="margin-top:8px">${esc(r.kst_day)} 일간 TOP 10</div>`:''; last=r.kst_day; return h+`<div class="rk"><span class="no">${r.rank}</span><span class="nm">${esc(r.nickname)}<small style="display:block;color:var(--sub);font-weight:600">${esc(lordName(r.lord))} · ${esc((D.ENDINGS[r.ending]||{}).t||'')}</small></span><span class="o">${Number(r.score).toLocaleString()}</span></div>`; }).join(''); }
  else if(rows) list=rows.map((r,i)=>`<div class="rk${ON.user&&r.user_id===ON.user.id?' me':''}"><span class="no">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="nm">${esc(r.nickname)}${r.bot?'<span class="aib">AI 시뮬</span>':''}<small style="display:block;color:var(--sub);font-weight:600">${esc(lordName(r.lord))} · ${esc((D.ENDINGS[r.ending]||{}).t||'')} · ${r.turns}턴</small></span><span class="o">${Number(r.score).toLocaleString()}</span></div>`).join('');
- const SCT=[['s184','184 황건'],['s200','200 관도'],['s208','208 적벽']];
+ const SCT=[['s184','184 황건'],['s200','200 관도'],['s208','208 적벽']].concat((SG.META.scOpen||[]).includes('s190')?[['s190','190 재야']]:[]);
  main.innerHTML=`${acct}<div class="card"><div class="seg" style="margin-bottom:8px">${SCT.map(([k,n])=>`<button data-rs="${k}" class="${ON.rankSc===k?'on':''}">${n}</button>`).join('')}</div><div class="seg">${K.map(([k,n])=>`<button data-rk="${k}" class="${ON.rankKind===k?'on':''}">${n}</button>`).join('')}</div><div class="sub" style="margin:8px 0 2px">${{day:'매일 자정(한국 시간)에 새로 시작한다. 하루가 끝나면 1~10위는 명예의 전당에 영구히 남는다.',week:'매주 월요일 자정에 새로 시작한다.',legend:'역대 최고 점수 10명. 1인 1기록.',hall:'날마다 1~10위를 그대로 보존한다.'}[ON.rankKind]}</div>${list}${rows&&rows.some(x=>x.bot||/^🤖/.test(x.nickname||''))?'<div class="sub" style="margin-top:10px;font-size:12px">🤖 표시는 실력별 AI가 실제로 한 판을 둔 시뮬레이션 기록이다. 사람 기록이 더 높으면 위로 올라간다.</div>':''}</div>`;
  const b=id=>main.querySelector(id); if(b('#li')) b('#li').onclick=login; if(b('#lo')) b('#lo').onclick=logout; if(b('#sv')) b('#sv').onclick=()=>saveNick(b('#nk').value); if(b('#cn')) b('#cn').onclick=()=>{ ON.nick=null; rankView(); };
  main.querySelectorAll('[data-rk]').forEach(x=>x.onclick=()=>{ ON.rankKind=x.dataset.rk; ON.rows=null; rankView(); });
