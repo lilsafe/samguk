@@ -1347,7 +1347,7 @@ const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER\(inapp|Barcelona|everyti
 const STANDALONE=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };
 let BIP=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); BIP=e; if(!G&&tab==='play') render(); });
 window.addEventListener('appinstalled',()=>{ BIP=null; toast('홈 화면에 설치했다. 이제 앱처럼 연다'); if(!G&&tab==='play') render(); });
-function openExternal(){ const url=location.origin+location.pathname; if(KAKAO){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); return true; }
+function openExternal(){ const url=location.origin+location.pathname+(SRC?'?from='+encodeURIComponent(SRC):''); if(KAKAO){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url); return true; }
  if(/Line\//.test(UA)){ location.href=url+'?openExternalBrowser=1'; return true; }
  if(AND){ location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end'; return true; } return false; }
 try{ if(INAPP&&/github\.io$/.test(location.hostname)&&!sessionStorage.getItem('sg_ext')){ sessionStorage.setItem('sg_ext','1'); setTimeout(openExternal,250); } }catch(e){}
