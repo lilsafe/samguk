@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>사진 올리기</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16110f);--ink:light-dark(#1d1310,#f8efea);--soft:light-dark(#f4efec,#261d19);--dim:light-dark(#6d5d56,#b9a79e);--hot:#ff6a3d;--on:#1d0d06}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+h1,h2,h3,p{margin:0}button,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--soft)}
+button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.w{max-width:1040px;margin:auto;padding:0 max(5vw,16px)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.up{background:var(--hot);color:var(--on);padding:32px 0 36px}.up h1{font-size:clamp(30px,6vw,44px);line-height:1.15;letter-spacing:-.02em}
+#drop{display:grid;place-items:center;text-align:center;min-height:190px;margin:22px 0 14px;border:3px dashed var(--on);border-radius:18px;padding:18px;cursor:pointer;font-weight:700;font-size:20px}
+#drop:focus-within{outline:3px solid var(--on);outline-offset:3px}#drop small{display:block;font-size:14px;font-weight:400}#pick{position:absolute;opacity:0;width:1px;height:1px}
+#thumbs{display:flex;gap:8px;overflow-x:auto}#thumbs>button{flex:none;width:84px;height:84px;padding:0;overflow:hidden;background:#0002}#thumbs img,#thumbs video{width:100%;height:100%;object-fit:cover;display:block}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}#memo,.fld{flex:1 1 260px;min-height:48px;border:0;border-radius:10px;padding:0 14px;background:#fff;color:#1d1310}
+.dark{background:var(--on);color:#fff;min-height:48px}#send{background:var(--on);color:#fff;min-height:48px}.who{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.who button{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px var(--on)}.who [aria-pressed=true]{background:var(--on);color:#fff}#msg{margin-top:10px;min-height:1.6em;font-weight:600}
+</style>
+<header class="up"><div class="w"><h1>사진만 올려 주세요</h1>
+<form id="login" class="row" hidden><input id="code" aria-label="비밀코드" type="password" inputmode="numeric" placeholder="비밀코드" autocomplete="current-password" autocapitalize="none" spellcheck="false" class="fld"><button class="dark">들어가기</button></form>
+<div id="app" hidden>
+<label id="drop"><input id="pick" type="file" accept="image/*,video/*" multiple><span>사진·영상 고르기<small>파일 하나에 50MB까지, 한 번에 여러 개</small></span></label>
+<div id="thumbs" aria-label="고른 파일, 누르면 빠집니다"></div>
+<div class="row"><input id="memo" aria-label="한 줄 메모" placeholder="한 줄 메모 (장소, 있었던 일) — 비워도 됩니다" maxlength="500"><button id="send" disabled>맡기기</button></div>
+</div><p id="msg" role="status"></p></div></header>
+<style>
+main.w{padding-top:36px;padding-bottom:80px}main h2{font-size:24px;margin-bottom:14px}#empty{color:var(--dim)}details{margin-bottom:18px}summary{min-height:44px;padding:9px 0;font-weight:600;cursor:pointer}#ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}.f input{width:100%;min-height:44px;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;border-radius:10px;padding:0 12px}#chat{display:grid;gap:10px;max-height:520px;overflow-y:auto;padding:4px 0}.b{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--soft);justify-self:start;white-space:pre-wrap}.b.me{justify-self:end;background:var(--ink);color:var(--bg)}#chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}#talk{display:flex;gap:8px;align-items:end}#talk textarea{flex:1;min-height:46px;max-height:160px;field-sizing:content;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;border-radius:10px;padding:10px 12px;resize:none}#talk button{flex:none}.g h3{font-size:17px;margin:14px 0 6px}ol{padding-left:22px;margin:0 0 14px}li{margin-bottom:8px}#buf a,.lk{color:inherit;font-weight:600}.act{display:flex;gap:8px;flex-wrap:wrap}
+article{border-top:2px solid var(--ink);padding:18px 0 34px}.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.top h3{font-size:19px}.st{flex:none;font-weight:700;font-size:14px;padding:3px 10px;border-radius:99px;background:var(--soft)}.st.go{background:var(--hot);color:var(--on)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px 0}.tabs button{flex:none;padding:0 14px}.tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
+.pane{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px}@media(max-width:680px){.pane{grid-template-columns:minmax(0,1fr)}}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start}.media video{grid-column:1/-1;width:100%;max-height:480px;border-radius:12px;background:#000}.media figure{margin:0;font-size:13px;color:var(--dim)}.media img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.f{margin-bottom:14px}.f label{font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}.f label+*{margin-top:4px}.f textarea{width:100%;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;border-radius:10px;padding:12px;resize:vertical;field-sizing:content;min-height:52px;max-height:560px}
+.f button{min-height:44px;padding:0 12px;font-size:14px}.hot{background:var(--hot);color:var(--on)}.note{color:var(--dim);font-size:14px;margin-top:8px}
+</style>
+<main class="w" hidden><h2>작업 목록</h2><details id="how"><summary>사용법</summary><div class="g">
+<h3>처음 한 번만</h3><ol><li>「컨셉 정하기」에서 질문 여덟 개에 답합니다. 낮 12시와 저녁 7시쯤 Claude가 컨셉을 제안하고, 거기에 답하면서 정합니다.</li><li>「내 SNS 연결」의 순서대로 인스타그램, 유튜브, 쓰레드를 연결합니다. 건너뛰어도 글과 영상은 받을 수 있습니다.</li><li>브라우저 메뉴에서 「홈 화면에 추가」를 누르면 앱처럼 열 수 있습니다.</li></ol>
+<h3>올릴 때마다</h3><ol><li>맨 위에서 사진과 영상을 고릅니다. 한 번에 20개, 파일 하나에 50MB까지입니다.</li><li>어디였는지, 무슨 일이 있었는지 한 줄 적으면 글이 정확해집니다.</li><li>「맡기기」를 누릅니다. 화면을 닫아도 됩니다.</li><li>낮 12시 10분과 저녁 7시 10분쯤부터 만들기 시작합니다. 「완성」으로 바뀌면 채널별로 확인합니다.</li><li>글은 바로 고칠 수 있고 자동으로 저장됩니다. 크게 바꾸려면 「고칠 점」에 적고 다시 요청합니다.</li></ol>
+<h3>네이버 블로그에 옮기기</h3><ol><li>「네이버 블로그」 칸에서 「사진·영상 저장」을 먼저 누릅니다.</li><li>제목의 「복사」를 누르고, 블로그 앱의 글쓰기 화면 제목 칸에 붙여넣습니다.</li><li>본문도 같은 방법으로 복사해 붙여넣습니다.</li><li>본문에서 [사진 1]이라고 적힌 곳에 1번 사진을 넣고, 그 글자는 지웁니다. 나머지 사진도 번호대로 넣습니다.</li><li>태그를 복사해 태그 칸에 넣고 발행합니다.</li></ol><p class="note">네이버는 자동 게시를 막고 있어서 발행만 직접 합니다.</p>
+<h3>인스타그램, 쇼츠, 롱폼, 쓰레드</h3><ol><li>연결을 마쳤다면 「올리기」를 두 번 누르면 내 계정에 바로 공개됩니다.</li><li>연결하지 않았다면 파일을 저장하고 글을 복사해 각 앱에서 올립니다.</li></ol>
+<p class="note">다 올린 작업은 「작업 지우기」로 지워 주세요. 저장 공간이 1GB라 오래 쌓이면 새로 올릴 수 없습니다.</p></div></details>
+<details id="con"><summary>컨셉 정하기</summary><div id="chat" role="log"></div><div id="chips"></div><form id="talk"><textarea id="say" rows="1" aria-label="답이나 하고 싶은 말" placeholder="직접 적기"></textarea><button class="hot">보내기</button></form><p class="note" id="cnote"></p></details>
+<details id="sns"><summary>내 SNS 연결</summary><div id="buf"></div></details>
+<details id="set"><summary>이름과 비밀코드</summary><div class="f"><label for="nick">이름<button type="button" id="nickb">저장</button></label><input id="nick" maxlength="20"></div><div class="f"><label for="pin">새 비밀코드<button type="button" id="pinb">바꾸기</button></label><input id="pin" maxlength="40" autocomplete="off" placeholder="네 자리 이상"></div><p class="note" id="snote"></p></details><p id="empty">불러오는 중입니다.</p><div id="list"></div></main>
+<script>{
+const API='https://mwpwvmxkkdhmkjxppqsl.supabase.co/functions/v1/inbox',MB=1048576;
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const CH={blog:{n:'네이버 블로그',f:[['blogTitle','제목'],['blogBody','본문'],['blogTags','태그']]},insta:{n:'인스타그램',f:[['instaText','본문과 해시태그']]},shorts:{n:'쇼츠',f:[['shortsTitle','제목'],['shortsText','설명']]},long:{n:'롱폼',f:[['longTitle','제목'],['longText','설명과 챕터']]},threads:{n:'쓰레드',f:[['threadsText','글']]}};
+const ST={new:'접수됨',working:'만드는 중',ready:'완성',failed:'확인 필요',done:'완료'};
+let code='',link='',me={},files=[],tab={},busy=false,part=null;const cards=new Map(),say=t=>$('msg').textContent=t;
+const mem={get:k=>{try{return localStorage[k]||''}catch{return''}},set:(k,v)=>{try{v?localStorage[k]=v:localStorage.removeItem(k)}catch{}}};
+async function api(action,o={}){let r;try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({link,code,action,...o})})}catch{throw Error('인터넷 연결을 확인해 주세요.')}const j=await r.json().catch(()=>({}));if(!r.ok){const e=Error(j.error||'처리하지 못했습니다.');e.s=r.status;throw e}return j}
+$('memo').value=mem.get('snsMemo');$('memo').oninput=()=>mem.set('snsMemo',$('memo').value);
+function thumbs(){$('thumbs').replaceChildren(...files.map(f=>{f.u??=URL.createObjectURL(f.file);const v=f.file.type.startsWith('video');return el('button',{type:'button',title:'빼기',ariaLabel:f.file.name+' 빼기',onclick(){if(busy)return;files=files.filter(x=>x!==f);part=null;URL.revokeObjectURL(f.u);thumbs()}},el(v?'video':'img',v?{src:f.u,muted:true,preload:'metadata'}:{src:f.u,alt:''}))}));$('send').disabled=!files.length||busy}
+function add(l){let big=0;for(const file of l){if(!/^(image|video)\//.test(file.type))continue;if(file.size>50*MB){big++;continue}if(files.length<20)files.push({file})}part=null;say(big?`${big}개는 50MB를 넘어 뺐습니다. 휴대폰에서 잘라서 다시 올려 주세요.`:'');thumbs()}
+$('pick').onchange=e=>{add(e.target.files);e.target.value=''};$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
+const put=(u,f,on)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',u);x.setRequestHeader('content-type',f.type);x.upload.onprogress=e=>on(e.loaded/e.total);x.onload=()=>x.status<300?ok():no(Error('업로드가 거절됐습니다.'));x.onerror=()=>no(Error('연결이 끊겼습니다.'));x.send(f)});
+$('send').onclick=async()=>{busy=true;$('pick').disabled=true;thumbs();try{part??={...await api('start',{memo:$('memo').value.trim(),files:files.map(f=>({name:f.file.name,type:f.file.type,size:f.file.size}))}),n:0};
+ for(;part.n<files.length;part.n++)await put(part.up[part.n],files[part.n].file,p=>say(`${files.length}개 중 ${part.n+1}번째 올리는 중 ${Math.round(p*100)}%`));
+ await api('submit',{id:part.id});files.forEach(f=>URL.revokeObjectURL(f.u));files=[];part=null;$('memo').value='';mem.set('snsMemo','');say('맡았습니다. 낮 12시와 저녁 7시쯤 만들기 시작합니다.');load()
+}catch(e){say(e.message+' 다시 누르면 이어서 올립니다.')}busy=false;$('pick').disabled=false;thumbs()};
+async function copy(b,t){try{await navigator.clipboard.writeText(t);b.textContent='복사됨'}catch{b.textContent='직접 선택해 주세요'}setTimeout(()=>b.textContent='복사',1600)}
+async function save(b,ids){const t=b.textContent;b.disabled=true;b.textContent='받는 중';try{const fs=[];for(const[u,n]of ids){const r=await fetch(u);if(!r.ok)throw 0;const x=await r.blob();fs.push(new File([x],n,{type:x.type}))}
+ if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:fs})){try{await navigator.share({files:fs});b.textContent=t;b.disabled=false;return}catch(e){if(e.name==='AbortError'){b.textContent=t;b.disabled=false;return}}}
+ for(const f of fs){const u=URL.createObjectURL(f),a=el('a',{href:u,download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);await new Promise(r=>setTimeout(r,400))}b.textContent='저장했습니다'}catch{b.textContent='저장하지 못했습니다'}b.disabled=false;setTimeout(()=>b.textContent=t,2500)}
+function pane(j,c){const d=j.result,m=el('div',{className:'media'}),vid=j.urls[c==='long'?d.longVideo:c==='insta'||c==='shorts'?d.video:''],ph=((c==='blog'?d.blogPhotos:c==='shorts'||c==='long'?[]:d.instaPhotos)||[]).map(p=>j.urls[p]).filter(Boolean);
+ if(vid)m.append(el('video',{src:vid,controls:true,playsInline:true,preload:'metadata'}));ph.forEach((u,i)=>m.append(el('figure',{},el('img',{src:u,alt:'사진 '+(i+1),loading:'lazy'}),`사진 ${i+1}`)));
+ const r=el('div'),note=el('p',{className:'note'});if(c==='long'&&!vid)r.append(el('p',{className:'note',textContent:'이번 재료로는 롱폼을 만들지 않았습니다.'}));
+ for(const[k,n]of CH[c].f){const ta=el('textarea',{id:j.id+k,value:d[k]||''}),b=el('button',{type:'button',textContent:'복사'});b.onclick=()=>copy(b,ta.value);ta.onchange=()=>{d[k]=ta.value;api('edit',{id:j.id,field:k,value:ta.value}).then(()=>note.textContent='고친 글을 저장했습니다.',e=>note.textContent=e.message)};r.append(el('div',{className:'f'},el('label',{htmlFor:ta.id},n,b),ta))}
+ const fs=[...(vid?[[vid,CH[c].n+'.mp4']]:[]),...ph.map((u,i)=>[u,`사진_${i+1}.${(u.split('?')[0].match(/\.(\w+)$/)||[,'jpg'])[1]}`])];if(fs.length){const b=el('button',{type:'button',className:'hot',textContent:'사진·영상 저장'});b.onclick=()=>save(b,fs);r.append(b)}
+ const acc=(me.channels||{})[SC[c]],po=(j.posts||{})[c];
+ if(c!=='blog'&&acc){const b=el('button',{type:'button',className:'hot',textContent:`${acc.name}에 올리기`}),t=el('p',{className:'note'});let sure=0;const st=p=>{b.hidden=!!p&&p.state!=='failed';t.replaceChildren(!p?'':p.state==='failed'?'올리지 못했습니다. '+(p.msg||''):p.state==='unknown'?p.msg:p.state==='sent'?(/^https:/.test(p.link||'')?A('올라간 글 보기',p.link):'올렸습니다.'):'올리는 중입니다.')};st(po);
+  const poll=async n=>{try{const q=await api('status',{id:j.id});j.posts=q.posts;st(q.posts[c]);if(n&&q.posts[c]?.state==='wait')setTimeout(()=>poll(n-1),15000)}catch{}};if(po?.state==='wait')poll(8);
+  b.onclick=async()=>{if(!sure){sure=1;b.textContent='바로 공개됩니다. 한 번 더 누르세요';setTimeout(()=>{sure=0;b.textContent=`${acc.name}에 올리기`},5000);return}(j.posts??={})[c]={state:'sending'};st(j.posts[c]);try{await api('publish',{id:j.id,ch:c});j.posts[c]={state:'wait'};setTimeout(()=>poll(8),8000)}catch(e){j.posts[c]={state:'failed',msg:e.message};st(j.posts[c]);load()}};
+  r.append(el('div',{className:'f',style:'margin-top:12px'},b,t))}
+ note.textContent=c!=='blog'&&acc?'':c==='blog'?'본문의 [사진 1] 자리에 같은 번호 사진을 넣어 발행하세요.':'파일을 저장해 직접 올리거나, 위의 「내 SNS 연결」을 마치면 여기서 바로 올릴 수 있습니다.';r.append(note);return el('div',{className:'pane'},m,r)}
+function draw(j){const a=el('article'),t=new Date(j.created),day=`${t.getMonth()+1}월 ${t.getDate()}일`,rd=j.state==='ready'||j.state==='done';
+ a.append(el('div',{className:'top'},el('h3',{textContent:j.result.title||j.memo||day+' 작업'}),el('span',{className:'st'+(j.state==='ready'?' go':''),textContent:ST[j.state]||j.state})),el('p',{className:'note',textContent:`${day} · 파일 ${j.files}개`+(j.note?' · '+j.note:'')}));
+ const rm=el('button',{type:'button',textContent:'작업 지우기'});let sure=0;rm.onclick=async()=>{if(!sure){sure=1;rm.textContent='원본과 결과를 모두 지웁니다. 한 번 더 누르세요';setTimeout(()=>{sure=0;rm.textContent='작업 지우기'},5000);return}rm.disabled=true;try{await api('delete',{id:j.id});load()}catch(e){rm.disabled=false;rm.textContent=e.message}};
+ if(!rd){if(j.state!=='working')a.append(rm);return a}
+ const box=el('div'),bs=el('div',{className:'tabs',role:'tablist'}),go=c=>{tab[j.id]=c;[...bs.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.c===c));box.replaceChildren(pane(j,c))};for(const c in CH){const b=el('button',{type:'button',textContent:CH[c].n,onclick:()=>go(c)});b.dataset.c=c;b.setAttribute('role','tab');bs.append(b)}
+ a.append(bs,box);go(tab[j.id]||'blog');const ask=el('textarea',{id:j.id+'ask',value:j.ask||'',placeholder:'예: 더 짧게, 첫 문장을 바꿔 주세요'}),sb=el('button',{type:'button',textContent:'다시 만들기 요청'});sb.onclick=async()=>{if(!ask.value.trim())return ask.focus();try{await api('ask',{id:j.id,value:ask.value});document.activeElement?.blur();load()}catch(e){sb.textContent=e.message}};
+ a.append(el('div',{className:'f',style:'margin-top:18px'},el('label',{htmlFor:ask.id},'고칠 점',sb),ask),rm);return a}
+const sig=j=>JSON.stringify([j.state,j.note,j.ask,j.memo,j.result,j.posts]);
+function show(js){$('empty').hidden=!!js.length;$('empty').textContent='아직 맡긴 작업이 없습니다. 위에서 사진을 골라 보세요.';const seen=new Set;let prev=null;for(const j of js){seen.add(j.id);let c=cards.get(j.id);const old=c&&(c.old||Date.now()-c.t>5400000);if(!c||((c.s()!==sig(j)||old)&&!c.e.contains(document.activeElement))){const e=draw(j);c?c.e.replaceWith(e):prev?prev.after(e):$('list').prepend(e);c={e,s:()=>sig(j),t:Date.now()};cards.set(j.id,c)}prev=c.e}for(const[i,c]of cards)if(!seen.has(i)){c.e.remove();cards.delete(i)}}
+const Q=[['gender','글에서 어떤 사람으로 보이고 싶으세요?',['남성','여성','드러내지 않기']],['age','나이대는 드러낼까요?',['20대','30대','40대 이상','드러내지 않기']],['format','어떤 방식이 좋으세요? 여러 개 골라도 됩니다.',['글 위주','사진 위주','GIF 위주','영상 위주'],1],['tone','말투는 어떻게 할까요?',['친구에게 말하듯 반말','담백한 존댓말','짧고 재치 있게','감성적으로','정보만 또박또박']],['topics','어떤 이야기를 주로 올리고 싶으세요? 자주 가는 곳이나 요즘 빠진 것도 좋습니다.',[]],['goal','왜 올리고 싶으세요?',['기록하려고','사람을 모으려고','협찬이나 수익','내 일을 알리려고'],1],['real','실제로 걸리는 점은 무엇인가요?',['찍을 시간이 없다','얼굴 나오기 싫다','꾸준히 못 한다','무슨 얘기를 할지 모르겠다'],1],['never','절대 쓰면 안 되는 것이 있나요?',['회사 이야기','가족과 아이 얼굴','사는 동네','없음'],1]];
+let step=-1,ans={},pick=[],cs='';
+const bub=(t,m)=>el('div',{className:'b'+(m?' me':''),textContent:t});
+function concept(force){const sg=JSON.stringify([me.chat,me.brief,step]);if(!force&&sg===cs)return;cs=sg;const has=Object.keys(me.brief||{}).length,ch=me.chat||[],box=$('chat');
+ if(!has&&step<0&&!ch.length)step=0;const asking=step>=0;box.replaceChildren();
+ if(asking){box.append(bub('몇 가지만 여쭤볼게요. 답을 모아 컨셉을 같이 정하겠습니다.'));Q.slice(0,step+1).forEach(([k,q],i)=>{box.append(bub(q));if(i<step)box.append(bub(ans[k]||'건너뜀',1))})}
+ else ch.forEach(c=>box.append(bub(c.t,c.by==='me')));
+ pick=[];const q=asking&&Q[step];$('chips').replaceChildren(...(q?[...q[2].map(t=>{const b=el('button',{type:'button',textContent:t});b.setAttribute('aria-pressed',false);b.onclick=()=>{if(!q[3])return answer(t);pick=pick.includes(t)?pick.filter(x=>x!==t):[...pick,t];b.setAttribute('aria-pressed',pick.includes(t))};return b}),...(step?[el('button',{type:'button',textContent:'이전 질문',onclick(){step--;concept(1)}})]:[]),el('button',{type:'button',textContent:'건너뛰기',onclick:()=>answer('')})]:[el('button',{type:'button',textContent:'질문에 다시 답하기',onclick(){ans={...me.brief};step=0;concept(1)}})]));
+ const wait=ch.length&&ch[ch.length-1].by==='me';$('cnote').textContent=asking?`${Q.length}개 중 ${step+1}번째`:wait?'Claude의 답은 낮 12시와 저녁 7시쯤 여기에 올라옵니다.':'마음에 드는 컨셉을 고르거나 바꾸고 싶은 점을 적어 주세요.';box.scrollTop=box.scrollHeight}
+async function answer(t){ans[Q[step][0]]=t;if(step<Q.length-1){step++;concept(1);return}$('cnote').textContent='저장하는 중입니다.';try{await api('brief',{brief:ans});step=-1;await load();concept(1)}catch(e){$('cnote').textContent=e.message}}
+$('talk').onsubmit=async e=>{e.preventDefault();const t=$('say').value.trim();if(step>=0){const v=[...pick,t].filter(Boolean).join(', ');if(!v)return $('say').focus();$('say').value='';answer(v);return}if(!t)return;try{await api('chat',{text:t});$('say').value='';await load()}catch(x){$('cnote').textContent=x.message}};
+const SV={instagram:'인스타그램',youtube:'유튜브',threads:'쓰레드'},SC={insta:'instagram',shorts:'youtube',long:'youtube',threads:'threads'};
+const A=(t,u)=>el('a',{textContent:t,href:u,target:'_blank',rel:'noopener'});let bs='';
+function buffer(force){const sg=JSON.stringify([me.buffer,me.channels]);if(!force&&(sg===bs||$('buf').contains(document.activeElement)))return;bs=sg;const n=el('p',{className:'note',id:'bmsg'}),run=async(b,a,o)=>{b.disabled=true;n.textContent='확인하는 중입니다.';try{const r=await api(a,o);await load();buffer(1)}catch(e){n.textContent=e.message;n.scrollIntoView({block:'nearest'});b.disabled=false}};
+ const st=el('p',{});st.append(...Object.keys(SV).flatMap(k=>{const c=(me.channels||{})[k];return[el('span',{textContent:`${SV[k]}: ${c?c.name+(k==='instagram'&&c.type==='profile'?' (프로페셔널 계정으로 바꿔야 자동 업로드)':' 연결됨'):'연결 안 됨'}`}),el('br')]}));
+ const li=(...k)=>el('li',{},...k),key=el('input',{id:'bkey',type:'password',autocomplete:'off',placeholder:'Buffer 키 붙여넣기'}),go=el('button',{type:'button',className:'hot',textContent:'연결하기'});go.onclick=()=>key.value.trim()?run(go,'buffer_on',{key:key.value.trim()}):key.focus();
+ const steps=el('ol',{},li(A('Buffer 가입하기','https://login.buffer.com/signup'),'. 무료이고 카드가 필요 없습니다.'),li(A('내 SNS 연결하기','https://account.buffer.com/channels'),'. 인스타그램, 유튜브, 쓰레드에 로그인합니다. 인스타그램은 먼저 프로페셔널 계정으로 바꿔 주세요.'),li(A('키 만들기','https://publish.buffer.com/settings/api'),'. 권한을 모두 켜고 만든 뒤 복사합니다.'),li('복사한 키를 아래에 붙여넣습니다. 키는 암호화해서 보관합니다.'));
+ const f=el('div',{className:'f'},el('label',{htmlFor:'bkey'},'Buffer 키'),key);
+ if(me.buffer){const ck=el('button',{type:'button',className:'hot',textContent:'연결 다시 확인'}),off=el('button',{type:'button',textContent:'연결 끊기'});ck.onclick=()=>run(ck,'buffer_check');off.onclick=()=>run(off,'buffer_off');$('buf').replaceChildren(st,el('p',{className:'act'},ck,off),el('p',{className:'note'},'SNS를 더 연결하려면 ',A('Buffer 채널 화면','https://account.buffer.com/channels'),'에서 추가한 뒤 다시 확인을 눌러 주세요.'),n)}else $('buf').replaceChildren(st,steps,f,go,n)}
+$('nickb').onclick=()=>api('name',{name:$('nick').value}).then(()=>$('snote').textContent='이름을 저장했습니다.',e=>$('snote').textContent=e.message);
+$('pinb').onclick=async()=>{const v=$('pin').value.trim();try{await api('pin',{pin:v});code=v;mem.set('snsCode',v);$('pin').value='';$('snote').textContent='비밀코드를 바꿨습니다.'}catch(e){$('snote').textContent=e.message}};
+function mine(p){const n=me;me=p;if(!mem.get('snsSeen')){$('how').open=true;mem.set('snsSeen','1')}if(document.activeElement!==$('nick'))$('nick').value=p.name;if(!$('con').contains(document.activeElement)||document.activeElement.tagName!=='TEXTAREA'||!$('say').value)concept();buffer();if(JSON.stringify(n.channels)!==JSON.stringify(p.channels))for(const c of cards.values())c.old=1}
+function gate(on){$('login').hidden=!on;$('app').hidden=on;document.querySelector('main').hidden=on}
+async function load(){const my=code;try{const r=await api('list');if(my!==code)return;mem.set('snsCode',code);if(!$('login').hidden||$('app').hidden)say('');gate(false);mine(r.me);show(r.jobs)}catch(e){if(my!==code)return;if(e.s===401){mem.set('snsCode','');code='';gate(true)}else if($('app').hidden)gate(true);say(e.message)}}
+$('login').onsubmit=e=>{e.preventDefault();code=$('code').value.trim();if(code){say('확인하는 중입니다.');load()}};
+const hk=location.hash.match(/^#k-([\w-]{20,60})$/);if(hk){if(mem.get('snsLink')!==hk[1])mem.set('snsCode','');mem.set('snsLink',hk[1]);}link=hk?hk[1]:mem.get('snsLink');code=mem.get('snsCode');if(link&&!hk)history.replaceState(null,'','#k-'+link);navigator.serviceWorker?.register('sw.js').catch(()=>{});if(!link){say('받은 전용 링크로 열어 주세요.')}else code?load():gate(true);setInterval(()=>{if(code&&!document.hidden&&!busy)load()},60000);
+}</script></body></html>
